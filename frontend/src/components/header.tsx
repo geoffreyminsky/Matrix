@@ -1,21 +1,28 @@
 import { NavLink } from 'react-router-dom'
+import {
+  ArrowRight,
+  BadgeDollarSign,
+  Bell,
+  BookOpenText,
+  Clapperboard,
+  Sparkles,
+  UserCircle2,
+  Users,
+  Workflow,
+} from 'lucide-react'
 
 const primaryNavItems = [
-  { to: '/communities', label: 'Communities' },
-  { to: '/studio', label: 'Studio' },
-  { to: '/tutorial', label: 'Tutorial' },
-  { to: '/my-account', label: 'My Account' },
+  { to: '/communities', label: 'Communities', Icon: Users },
+  { to: '/studio', label: 'Studio', Icon: Clapperboard },
+  { to: '/tutorial', label: 'Tutorial', Icon: BookOpenText },
+  { to: '/my-account', label: 'My Account', Icon: UserCircle2 },
 ]
 
 const secondaryNavItems = [
-  { to: '/features', label: 'Features' },
-  { to: '/how-it-works', label: 'How it Works' },
-  { to: '/pricing', label: 'Pricing' },
+  { to: '/features', label: 'Features', Icon: Sparkles },
+  { to: '/how-it-works', label: 'How it Works', Icon: Workflow },
+  { to: '/pricing', label: 'Pricing', Icon: BadgeDollarSign },
 ]
-
-function DotIcon() {
-  return <span className="h-1.5 w-1.5 rounded-full bg-cyan-400/80" aria-hidden />
-}
 
 export function Header() {
   return (
@@ -39,7 +46,7 @@ export function Header() {
                   }`
                 }
               >
-                <DotIcon />
+                <item.Icon size={13} className="text-blue-400/90" />
                 {item.label}
               </NavLink>
             ))}
@@ -53,13 +60,14 @@ export function Header() {
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
-                  `rounded-md px-2.5 py-2 text-xs transition ${
+                  `inline-flex items-center gap-1 rounded-md px-2.5 py-2 text-xs transition ${
                     isActive
                       ? 'text-blue-300'
                       : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
                   }`
                 }
               >
+                <item.Icon size={13} />
                 {item.label}
               </NavLink>
             ))}
@@ -68,9 +76,11 @@ export function Header() {
 
         <button
           type="button"
-          className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-500"
+          className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-500"
         >
+          <Bell size={13} />
           Get Started
+          <ArrowRight size={13} />
         </button>
       </div>
     </header>
