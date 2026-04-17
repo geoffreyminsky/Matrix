@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { MainLayout } from './layouts/MainLayout'
-import { CommunitiesPage } from './pages/CommunitiesPage'
+import { CommunitiesPage } from './pages/Communities'
 import { FeaturesPage } from './pages/FeaturesPage'
 import { HomePage } from './pages/Home'
 import { HowItWorksPage } from './pages/HowItWorksPage'
