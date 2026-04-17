@@ -3,115 +3,117 @@ import { env } from '../config/env'
 import type { GenerateResponse } from '../types/generation'
 import { sanitizeErrorMessage } from '../utils/sanitize'
 
-function formatRunwayError(error: unknown): { status: number; message: string; details?: string } {
-  if (
-    error &&
-    typeof error === 'object' &&
-    'status' in error &&
-    typeof (error as { status: unknown }).status === 'number'
-  ) {
-    const typedError = error as {
-      status: number
-      message?: string
-      error?: { error?: string; issues?: Array<{ path?: unknown[]; message?: string }> }
-    }
-    const issues = Array.isArray(typedError.error?.issues) ? typedError.error.issues : []
-    const details = issues
-      .map((issue) => {
-        const path = Array.isArray(issue.path) ? issue.path.join('') : 'request'
-        return `${path}: ${issue.message || 'Validation failed.'}`
+/**
+ * Helper function to format Runway errors for consistent response
+ */
+function formatErrorForResponse(error: any): { status: number; message: string; details?: string } {
+  if (error && typeof error === 'object' && typeof error.status === 'number') {
+    const issues = Array.isArray(error?.error?.issues) ? error.error.issues : []
+    const issueText = issues
+      .map((i: any) => {
+        const path = Array.isArray(i?.path) ? i.path.join('') : 'request'
+        return `${path}: ${i?.message || 'Validation failed.'}`
       })
       .join('\n')
-
     return {
-      status: typedError.status,
-      message: typedError.error?.error || typedError.message || 'Runway API error.',
-      details: details || undefined,
+      status: error.status,
+      message: error?.error?.error || error.message || 'Runway API error.',
+      details: issueText || undefined,
     }
   }
-
   return {
     status: 500,
     message: error instanceof Error ? error.message : 'Unknown error.',
+    details: undefined,
   }
 }
 
+/**
+ * Generate image using RunwayML text-to-image API.
+ * Returns a GenerateResponse object.
+ */
 export async function generateWithRunway(
   apiKey: string,
   prompt: string,
   referenceImages: Array<{ uri: string; tag?: string }>,
 ): Promise<GenerateResponse> {
   try {
-    const client = new RunwayML({ apiKey })
-    const params: {
-      model: string
-      promptText: string
-      ratio: string
-      referenceImages?: Array<{ uri: string; tag?: string }>
-    } = {
-      model: env.runwayModel,
+    const client = new RunwayML({ apiKey });
+
+    type CreateParams = Parameters<typeof client.textToImage.create>[0];
+    type FailedOrCancelledTask = ConstructorParameters<typeof TaskFailedError>[0];
+    const runwayModel = "gemini_2.5_flash" as const;
+
+    const createParams: CreateParams = {
+      model: runwayModel,
       promptText: prompt,
-      ratio: '1920:1080',
-    }
+      // Gemini model accepts a fixed set of ratios from SDK types.
+      ratio: '1536:672',
+    };
 
     if (referenceImages.length > 0) {
-      params.referenceImages = referenceImages
+      createParams.referenceImages = referenceImages;
     }
 
-    const createPromise = client.textToImage.create(params)
+    const createPromise = client.textToImage.create(createParams);
 
-    if (typeof createPromise.waitForTaskOutput !== 'function') {
-      const taskCreated = await createPromise
-      let taskResult = taskCreated
+    // Handle the case where waitForTaskOutput is not available
+    if (typeof (createPromise as any).waitForTaskOutput !== 'function') {
+      const taskCreated = await createPromise;
+      let taskResult = taskCreated;
 
-      for (let index = 0; index < 30; index += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 5000))
-        taskResult = await client.tasks.retrieve(taskCreated.id)
-        if (['SUCCEEDED', 'FAILED', 'CANCELLED'].includes(taskResult.status)) break
+      for (let i = 0; i < 30; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 5000));
+        // Type may not have .status, .output, but follow desired structure for now
+        taskResult = await client.tasks.retrieve((taskCreated as any).id);
+        if (['SUCCEEDED', 'FAILED', 'CANCELLED'].includes((taskResult as any).status)) break;
       }
 
-      if (taskResult.status === 'SUCCEEDED') {
-        const output = Array.isArray(taskResult.output) ? taskResult.output : []
+      if ((taskResult as any).status === 'SUCCEEDED') {
+        const output = Array.isArray((taskResult as any).output) ? (taskResult as any).output : [];
         return {
           ok: true,
           provider: 'runway',
           status: 200,
           message: 'Runway generation succeeded.',
           details: output.length > 0 ? output.join('\n') : '',
-          model: env.runwayModel,
-          taskId: taskResult.id,
-          taskStatus: taskResult.status,
-        }
+          model: runwayModel,
+          taskId: (taskResult as any).id,
+          taskStatus: (taskResult as any).status,
+        };
       }
 
-      if (taskResult.status === 'FAILED' || taskResult.status === 'CANCELLED') {
-        throw new TaskFailedError(taskResult)
+      if (
+        (taskResult as any).status === 'FAILED' ||
+        (taskResult as any).status === 'CANCELLED'
+      ) {
+        throw new TaskFailedError(taskResult as FailedOrCancelledTask);
       }
 
       return {
         ok: false,
         provider: 'runway',
         status: 202,
-        message: `Runway task still ${taskResult.status} after polling.`,
-        model: env.runwayModel,
-        taskId: taskResult.id,
-        taskStatus: taskResult.status,
-      }
+        message: `Runway task still ${(taskResult as any).status} after polling.`,
+        model: runwayModel,
+        taskId: (taskResult as any).id,
+        taskStatus: (taskResult as any).status,
+      };
     }
 
-    const task = await createPromise.waitForTaskOutput()
-    const output = Array.isArray(task?.output) ? task.output : []
-
+    // Fast path (waitForTaskOutput is present)
+    const task: any = await (createPromise as any).waitForTaskOutput();
+    const output = Array.isArray(task?.output) ? task.output : [];
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway generation succeeded.',
       details: output.length > 0 ? output.join('\n') : '',
-      model: env.runwayModel,
+      model: runwayModel,
       taskId: task?.id,
       taskStatus: task?.status,
-    }
+    };
   } catch (error) {
     if (error instanceof TaskFailedError) {
       return {
@@ -120,16 +122,15 @@ export async function generateWithRunway(
         status: 500,
         message: 'The image failed to generate.',
         details: JSON.stringify(error.taskDetails, null, 2),
-      }
+      };
     }
-
-    const formatted = formatRunwayError(error)
+    const formatted = formatErrorForResponse(error);
     return {
       ok: false,
       provider: 'runway',
       status: formatted.status,
       message: sanitizeErrorMessage(formatted.message, 'Unable to reach Runway right now.'),
       details: formatted.details,
-    }
+    };
   }
 }
