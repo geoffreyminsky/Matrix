@@ -6,7 +6,7 @@ import { HomePage } from './pages/Home'
 import { HowItWorksPage } from './pages/HowItWorksPage'
 import { MyAccountPage } from './pages/MyAccountPage'
 import { PricingPage } from './pages/PricingPage'
-import { StudioPage } from './pages/StudioPage'
+import { StudioPage } from './pages/Studio'
 import { TutorialPage } from './pages/TutorialPage'
 
 function App() {
