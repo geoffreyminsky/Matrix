@@ -2,6 +2,11 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Film, ShieldCheck, Sparkles, Users } from 'lucide-react'
 
 export function HeroSection() {
+  const handleGetStartedClick = () => {
+    const createFilmSection = document.getElementById('create-film-section')
+    createFilmSection?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
     <section className="mx-auto max-w-6xl px-4 pb-20 pt-16 text-center md:px-8 md:pt-24">
       <span className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/80 px-4 py-2 text-xs text-slate-300">
@@ -20,10 +25,15 @@ export function HeroSection() {
         backgrounds. Start franchising, licensing, and broadcasting your creations.
       </p>
       <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-        <button className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-500 to-emerald-400 px-8 py-3 text-sm font-semibold text-white">
+        <button
+          type="button"
+          onClick={handleGetStartedClick}
+          className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-500 to-emerald-400 px-8 py-3 text-sm font-semibold text-white transition-transform duration-200 hover:scale-105 hover:shadow-lg hover:from-blue-600 hover:to-emerald-500 cursor-pointer"
+        >
           Get Started
           <ArrowRight size={14} />
         </button>
+   
         <Link
           to="/how-it-works"
           className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-8 py-3 text-sm font-semibold text-slate-100"

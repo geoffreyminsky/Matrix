@@ -4,7 +4,7 @@ import { BookOpenText, Image, Save, UserRoundSearch, Users, WandSparkles } from 
 
 export function CreateFilmSection() {
   return (
-    <section className="mx-auto max-w-6xl space-y-10 px-4 md:px-8">
+    <section id="create-film-section" className="mx-auto max-w-6xl space-y-10 px-4 md:px-8">
       <SectionHeading
         title="Create Your Film"
         subtitle="Upload your story, backgrounds, and characters to generate cohesive video content"
