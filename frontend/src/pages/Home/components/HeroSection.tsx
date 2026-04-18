@@ -1,10 +1,9 @@
-import { Link } from 'react-router-dom'
 import { ArrowRight, Film, ShieldCheck, Sparkles, Users } from 'lucide-react'
 
 export function HeroSection() {
   const handleGetStartedClick = () => {
-    const createFilmSection = document.getElementById('create-film-section')
-    createFilmSection?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const howItWorksSection = document.getElementById('how-it-works-section')
+    howItWorksSection?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   return (
@@ -33,14 +32,15 @@ export function HeroSection() {
           Get Started
           <ArrowRight size={14} />
         </button>
-   
-        <Link
-          to="/how-it-works"
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-8 py-3 text-sm font-semibold text-slate-100"
+        <button
+          type="button"
+          onClick={handleGetStartedClick}
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-8 py-3 text-sm font-semibold text-slate-100 transition-colors duration-200 hover:bg-slate-800 hover:border-blue-400 hover:text-blue-300"
         >
           <Film size={14} />
           See How It Works
-        </Link>
+        </button>
+   
       </div>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-300">
         <span className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900/80 px-3 py-2">

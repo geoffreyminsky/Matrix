@@ -14,7 +14,7 @@ function StepNumber({ value }: { value: string }) {
 
 export function HowItWorksSection() {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-20 md:px-8">
+    <section id="how-it-works-section" className="mx-auto max-w-6xl px-4 py-20 md:px-8">
       <SectionHeading title="How It Works" subtitle="Four simple steps to create with your private AI" />
       <div className="relative space-y-4">
         <div className="pointer-events-none absolute bottom-16 left-1/2 top-16 hidden w-px -translate-x-1/2 bg-blue-500/30 md:block" />
