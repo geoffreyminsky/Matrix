@@ -18,9 +18,19 @@ export function getPool(): Pool {
   return pool
 }
 
+export function getPoolOrNull(): Pool | null {
+  if (!env.databaseUrl) {
+    return null
+  }
+  return getPool()
+}
+
 export async function checkDatabaseHealth(): Promise<{ ok: boolean; error?: string }> {
   try {
-    const db = getPool()
+    const db = getPoolOrNull()
+    if (!db) {
+      return { ok: true }
+    }
     await db.query('SELECT 1')
     return { ok: true }
   } catch (error) {

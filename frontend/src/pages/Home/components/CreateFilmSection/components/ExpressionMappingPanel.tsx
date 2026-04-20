@@ -1,7 +1,18 @@
+import { useState } from 'react'
 import { Mic, Save, SmilePlus, Upload, WandSparkles } from 'lucide-react'
 import { ShellCard } from '../../ShellCard'
+import type { CreateFilmStudioController } from '../../../../../hooks/useCreateFilm'
 
-export function ExpressionMappingPanel() {
+type Props = {
+  studio: CreateFilmStudioController
+}
+
+export function ExpressionMappingPanel({ studio }: Props) {
+  const [characterId, setCharacterId] = useState('')
+  const [title, setTitle] = useState('')
+  const [dialogue, setDialogue] = useState('')
+  const [assets, setAssets] = useState<string[]>([])
+
   return (
     <ShellCard>
       <h3 className="inline-flex items-center gap-2 text-xl font-semibold text-white">
@@ -12,18 +23,45 @@ export function ExpressionMappingPanel() {
         Map expressions and dialogue to characters for lip-sync and emotional continuity.
       </p>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
-        <input
-          placeholder="Character name"
+        <select
+          value={characterId}
+          onChange={(event) => setCharacterId(event.target.value)}
           className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none"
-        />
+        >
+          <option value="">Select character</option>
+          {studio.state.characters.map((character) => (
+            <option key={character.id} value={character.id}>
+              {character.name}
+            </option>
+          ))}
+        </select>
         <input
           placeholder="Expression title"
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
           className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none"
         />
       </div>
+      <input
+        placeholder='Dialogue (use "Dialogue:" prefix for lip-sync)'
+        value={dialogue}
+        onChange={(event) => setDialogue(event.target.value)}
+        className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none"
+      />
       <div className="mt-3 rounded-lg border border-dashed border-slate-700 bg-slate-950/70 p-4 text-center text-sm text-slate-400">
         <Upload size={16} className="mx-auto mb-2 text-slate-500" />
         Upload expression reference files
+        <input
+          type="file"
+          multiple
+          accept="image/*,video/*"
+          onChange={(event) => {
+            const selected = Array.from(event.target.files || [])
+            if (!selected.length) return
+            void studio.uploadAssets('expressions', selected, 1).then(setAssets)
+          }}
+          className="mx-auto mt-2 block text-xs text-slate-400 file:mr-3 file:rounded-md file:border file:border-slate-700 file:bg-slate-900 file:px-2 file:py-1 file:text-slate-300"
+        />
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
@@ -35,6 +73,18 @@ export function ExpressionMappingPanel() {
         </button>
         <button
           type="button"
+          onClick={() => {
+            if (!characterId || !title) return
+            void studio.saveExpressionMapping([
+              {
+                id: `expression_${Date.now()}`,
+                characterId,
+                title,
+                dialogue,
+                assets,
+              },
+            ])
+          }}
           className="inline-flex items-center gap-1 rounded-lg border border-blue-500 px-3 py-2 text-xs text-blue-300"
         >
           <Save size={12} />
@@ -42,6 +92,18 @@ export function ExpressionMappingPanel() {
         </button>
         <button
           type="button"
+          onClick={() => {
+            if (!characterId || !title) return
+            void studio.saveExpressionMapping([
+              {
+                id: `expression_${Date.now()}`,
+                characterId,
+                title,
+                dialogue,
+                assets,
+              },
+            ])
+          }}
           className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-blue-600 to-emerald-500 px-3 py-2 text-xs font-medium text-white"
         >
           <WandSparkles size={12} />

@@ -1,7 +1,14 @@
 import { BookOpenText, Save, UserRoundSearch } from 'lucide-react'
 import { ShellCard } from '../../ShellCard'
+import type { CreateFilmStudioController } from '../../../../../hooks/useCreateFilm'
 
-export function StoryUploadPanel() {
+type Props = {
+  studio: CreateFilmStudioController
+}
+
+export function StoryUploadPanel({ studio }: Props) {
+  const storyLength = studio.state.story.trim().length
+
   return (
     <ShellCard>
       <h3 className="inline-flex items-center gap-2 text-xl font-semibold text-white">
@@ -14,11 +21,19 @@ export function StoryUploadPanel() {
       <textarea
         rows={7}
         placeholder="Paste or write your story here..."
+        value={studio.state.story}
+        onChange={(event) => studio.updateStory(event.target.value)}
         className="mt-4 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none"
       />
+      <p className={`mt-2 text-xs ${storyLength >= 50 ? 'text-emerald-300' : 'text-amber-300'}`}>
+        {storyLength}/50+ characters required
+      </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
+          onClick={() => {
+            void studio.saveStoryDraft()
+          }}
           className="inline-flex items-center gap-1 rounded-lg border border-blue-500 px-3 py-2 text-xs text-blue-300"
         >
           <Save size={12} />
@@ -26,6 +41,10 @@ export function StoryUploadPanel() {
         </button>
         <button
           type="button"
+          onClick={() => {
+            void studio.extractCharactersAndScenes()
+          }}
+          disabled={storyLength < 50}
           className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300"
         >
           <UserRoundSearch size={12} />

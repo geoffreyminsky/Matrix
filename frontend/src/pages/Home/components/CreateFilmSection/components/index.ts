@@ -1,6 +1,8 @@
 export { CharacterMappingPanel } from './CharacterMappingPanel'
 export { BackgroundMappingPanel } from './BackgroundMappingPanel'
 export { ExpressionMappingPanel } from './ExpressionMappingPanel'
+export { CreateFilmFooterBar } from './CreateFilmFooterBar'
+export { CreateFilmTabs } from './CreateFilmTabs'
 export { RemixVideosPanel } from './RemixVideosPanel'
 export { StoryUploadPanel } from './StoryUploadPanel'
 export { VideoOutputPanel } from './VideoOutputPanel'

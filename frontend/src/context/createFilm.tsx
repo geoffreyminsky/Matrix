@@ -1,56 +1,89 @@
-import React, { createContext, useContext, useRef, useState } from "react";
+import { createContext, useContext, useMemo, useState } from 'react'
+import type {
+  CreateFilmApiStatus,
+  CreateFilmTabId,
+  FrontendBackgroundMapping,
+  FrontendCharacter,
+  FrontendExpressionMapping,
+  FrontendProject,
+  FrontendScene,
+} from '../hooks/useCreateFilm.types'
 
-export const GlobalContextToCreateFilm = createContext({} as any);
-
-const useGlobalContextToCreateFilm = () => {
-    return useContext(GlobalContextToCreateFilm);
+type CreateFilmState = {
+  projectId: string | null
+  title: string
+  story: string
+  characters: FrontendCharacter[]
+  scenes: FrontendScene[]
+  backgrounds: FrontendBackgroundMapping[]
+  expressions: FrontendExpressionMapping[]
+  remixJobId: string | null
+  videoOutputJobId: string | null
+  activeTab: CreateFilmTabId
+  status: CreateFilmApiStatus
+  uploadProgressByFile: Record<string, number>
 }
 
-const INIT_STATE = {
-    story: "",
-    characters: [],
-    background: "",
-    expression: "",
-    remixVideos: [],
-    videoOutput: "",
-    videoOutputUrl: "",
-    videoOutputThumbnail: "",
-    videoOutputThumbnailUrl: "",
+type CreateFilmContextValue = {
+  state: CreateFilmState
+  updateState: (patch: Partial<CreateFilmState>) => void
+  setProjectFromApi: (project: FrontendProject) => void
 }
 
-const GlobalProviderToCreateFilm = ({ children }: any) => {
-
-    const [state, setState] = useState(INIT_STATE);
-    const stateRef = useRef(state);
-
-    const update = (newState: any) => {
-        setState((prevState: any) => {
-            const updatedState = { ...prevState, ...newState }
-            stateRef.current = updatedState;
-            return updatedState;
-        });
-    }
-
-    const updateWithFunction = (newState: any) => {
-        setState((prevState: any) => {
-            const updatedState =
-                typeof newState === "function"
-                    ? newState(prevState)
-                    : { ...prevState, ...newState };
-
-            stateRef.current = updatedState;
-            return updatedState;
-        });
-    };
-
-    return (
-        <GlobalContextToCreateFilm.Provider
-            value={{ state, stateRef, update, updateWithFunction }}
-        >
-            {children}
-        </GlobalContextToCreateFilm.Provider>
-
-    )
+const INITIAL_STATE: CreateFilmState = {
+  projectId: null,
+  title: '',
+  story: '',
+  characters: [],
+  scenes: [],
+  backgrounds: [],
+  expressions: [],
+  remixJobId: null,
+  videoOutputJobId: null,
+  activeTab: 'story',
+  status: { kind: 'idle', message: 'Ready' },
+  uploadProgressByFile: {},
 }
 
-export { useGlobalContextToCreateFilm, GlobalProviderToCreateFilm };
+const GlobalContextToCreateFilm = createContext<CreateFilmContextValue | null>(null)
+
+function mapProjectToState(project: FrontendProject): Partial<CreateFilmState> {
+  return {
+    projectId: project.id,
+    title: project.title,
+    story: project.story,
+    characters: project.characters,
+    scenes: project.scenes,
+    backgrounds: project.backgrounds,
+    expressions: project.expressions,
+  }
+}
+
+function GlobalProviderToCreateFilm({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<CreateFilmState>(INITIAL_STATE)
+
+  const value = useMemo<CreateFilmContextValue>(
+    () => ({
+      state,
+      updateState: (patch) => {
+        setState((prev) => ({ ...prev, ...patch }))
+      },
+      setProjectFromApi: (project) => {
+        setState((prev) => ({ ...prev, ...mapProjectToState(project) }))
+      },
+    }),
+    [state],
+  )
+
+  return <GlobalContextToCreateFilm.Provider value={value}>{children}</GlobalContextToCreateFilm.Provider>
+}
+
+function useGlobalContextToCreateFilm() {
+  const context = useContext(GlobalContextToCreateFilm)
+  if (!context) {
+    throw new Error('useGlobalContextToCreateFilm must be used inside GlobalProviderToCreateFilm')
+  }
+  return context
+}
+
+export { useGlobalContextToCreateFilm, GlobalProviderToCreateFilm, type CreateFilmState }

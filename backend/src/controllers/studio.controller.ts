@@ -1,0 +1,212 @@
+import type { Request, Response } from 'express'
+import { getJobById, getProjectById, saveJob, saveProject } from '../db/studio.repository'
+import { splitStoryIntoScenes } from '../services/storyPlanner.service'
+import { createPresignedUpload } from '../services/upload.service'
+import type { GenerationJob, StoryProject } from '../types/studio'
+import { createId } from '../utils/id'
+import {
+  readBackgroundMappings,
+  readCharacterMappings,
+  readExpressionMappings,
+  readPresignPayload,
+  readProjectTitle,
+  readRemixConfig,
+  readStory,
+  readVideoOutputConfig,
+} from '../validators/studio.validator'
+
+function nowIso(): string {
+  return new Date().toISOString()
+}
+
+async function loadProjectOr404(projectId: string, res: Response): Promise<StoryProject | null> {
+  const project = await getProjectById(projectId)
+  if (!project) {
+    res.status(404).json({ ok: false, message: 'Project not found.' })
+    return null
+  }
+  return project
+}
+
+export async function createProjectHandler(req: Request, res: Response) {
+  const now = nowIso()
+  const project: StoryProject = {
+    id: createId('project'),
+    title: readProjectTitle(req),
+    story: '',
+    characters: [],
+    scenes: [],
+    backgrounds: [],
+    expressions: [],
+    remix: null,
+    videoOutput: null,
+    createdAt: now,
+    updatedAt: now,
+  }
+
+  await saveProject(project)
+  return res.status(201).json({ ok: true, project })
+}
+
+export async function getProjectHandler(req: Request, res: Response) {
+  const project = await loadProjectOr404(req.params.projectId, res)
+  if (!project) return
+  return res.json({ ok: true, project })
+}
+
+export async function saveStoryHandler(req: Request, res: Response) {
+  const project = await loadProjectOr404(req.params.projectId, res)
+  if (!project) return
+
+  const story = readStory(req)
+  if (story.length < 50) {
+    return res.status(400).json({ ok: false, message: 'Story must be at least 50 characters long.' })
+  }
+
+  const updated: StoryProject = { ...project, story, updatedAt: nowIso() }
+  await saveProject(updated)
+  return res.json({ ok: true, project: updated })
+}
+
+export async function splitScenesHandler(req: Request, res: Response) {
+  const project = await loadProjectOr404(req.params.projectId, res)
+  if (!project) return
+  if (project.story.length < 50) {
+    return res.status(400).json({ ok: false, message: 'Save a story with at least 50 characters before extraction.' })
+  }
+
+  try {
+    const plan = await splitStoryIntoScenes(project.story)
+    const updated: StoryProject = {
+      ...project,
+      title: plan.title || project.title,
+      characters: plan.characters,
+      scenes: plan.scenes,
+      updatedAt: nowIso(),
+    }
+    await saveProject(updated)
+    return res.json({ ok: true, project: updated })
+  } catch (error) {
+    return res.status(500).json({
+      ok: false,
+      message: error instanceof Error ? error.message : 'Failed to split story into scenes.',
+    })
+  }
+}
+
+export async function mapCharactersHandler(req: Request, res: Response) {
+  const project = await loadProjectOr404(req.params.projectId, res)
+  if (!project) return
+
+  const mappings = readCharacterMappings(req)
+  const nextCharacters = project.characters.map((character) => {
+    const mapping = mappings.find((entry) => entry.id === character.id)
+    if (!mapping) return character
+    return {
+      ...character,
+      voiceProfile: mapping.voiceProfile,
+      language: mapping.language,
+      lipSync: mapping.lipSync,
+      assets: mapping.assets,
+    }
+  })
+
+  const updated: StoryProject = { ...project, characters: nextCharacters, updatedAt: nowIso() }
+  await saveProject(updated)
+  return res.json({ ok: true, project: updated })
+}
+
+export async function mapBackgroundsHandler(req: Request, res: Response) {
+  const project = await loadProjectOr404(req.params.projectId, res)
+  if (!project) return
+  const updated: StoryProject = {
+    ...project,
+    backgrounds: readBackgroundMappings(req),
+    updatedAt: nowIso(),
+  }
+  await saveProject(updated)
+  return res.json({ ok: true, project: updated })
+}
+
+export async function mapExpressionsHandler(req: Request, res: Response) {
+  const project = await loadProjectOr404(req.params.projectId, res)
+  if (!project) return
+  const updated: StoryProject = {
+    ...project,
+    expressions: readExpressionMappings(req),
+    updatedAt: nowIso(),
+  }
+  await saveProject(updated)
+  return res.json({ ok: true, project: updated })
+}
+
+function createQueuedJob(projectId: string, kind: 'remix' | 'video_output', input: GenerationJob['input']): GenerationJob {
+  const now = nowIso()
+  return {
+    id: createId('job'),
+    projectId,
+    kind,
+    status: 'queued',
+    input,
+    createdAt: now,
+    updatedAt: now,
+  }
+}
+
+export async function createRemixJobHandler(req: Request, res: Response) {
+  const project = await loadProjectOr404(req.params.projectId, res)
+  if (!project) return
+  const config = readRemixConfig(req)
+  if (config.assets.length < 2) {
+    return res.status(400).json({ ok: false, message: 'Remix requires 2 to 20 video assets.' })
+  }
+
+  const updatedProject: StoryProject = { ...project, remix: config, updatedAt: nowIso() }
+  await saveProject(updatedProject)
+
+  const job = createQueuedJob(project.id, 'remix', config)
+  await saveJob(job)
+  return res.status(202).json({ ok: true, jobId: job.id, project: updatedProject })
+}
+
+export async function createVideoOutputJobHandler(req: Request, res: Response) {
+  const project = await loadProjectOr404(req.params.projectId, res)
+  if (!project) return
+  const config = readVideoOutputConfig(req)
+  if (config.assets.length < 1) {
+    return res.status(400).json({ ok: false, message: 'Video Output requires at least one media asset.' })
+  }
+
+  const updatedProject: StoryProject = { ...project, videoOutput: config, updatedAt: nowIso() }
+  await saveProject(updatedProject)
+
+  const job = createQueuedJob(project.id, 'video_output', config)
+  await saveJob(job)
+  return res.status(202).json({ ok: true, jobId: job.id, project: updatedProject })
+}
+
+export async function getJobHandler(req: Request, res: Response) {
+  const job = await getJobById(req.params.jobId)
+  if (!job) {
+    return res.status(404).json({ ok: false, message: 'Job not found.' })
+  }
+  return res.json({ ok: true, job })
+}
+
+export async function createPresignHandler(req: Request, res: Response) {
+  const payload = readPresignPayload(req)
+  if (!payload.projectId || !payload.fileName) {
+    return res.status(400).json({ ok: false, message: 'projectId and fileName are required.' })
+  }
+
+  try {
+    const presigned = createPresignedUpload(payload)
+    return res.json({ ok: true, ...presigned })
+  } catch (error) {
+    return res.status(500).json({
+      ok: false,
+      message: error instanceof Error ? error.message : 'Unable to create upload URL.',
+    })
+  }
+}
+

@@ -1,7 +1,17 @@
+import { useState } from 'react'
 import { Image, Save, Upload, WandSparkles } from 'lucide-react'
 import { ShellCard } from '../../ShellCard'
+import type { CreateFilmStudioController } from '../../../../../hooks/useCreateFilm'
 
-export function BackgroundMappingPanel() {
+type Props = {
+  studio: CreateFilmStudioController
+}
+
+export function BackgroundMappingPanel({ studio }: Props) {
+  const [description, setDescription] = useState('')
+  const [includeCharacter, setIncludeCharacter] = useState(false)
+  const [assets, setAssets] = useState<string[]>([])
+
   return (
     <ShellCard>
       <h3 className="inline-flex items-center gap-2 text-xl font-semibold text-white">
@@ -14,15 +24,42 @@ export function BackgroundMappingPanel() {
       <div className="mt-4 rounded-lg border border-dashed border-slate-700 bg-slate-950/70 p-6 text-center text-sm text-slate-400">
         <Upload size={18} className="mx-auto mb-2 text-slate-500" />
         Upload background assets (up to 20 files)
+        <input
+          type="file"
+          multiple
+          accept="image/*,video/*"
+          onChange={(event) => {
+            const selected = Array.from(event.target.files || [])
+            if (!selected.length) return
+            void studio.uploadAssets('backgrounds', selected, 1).then(setAssets)
+          }}
+          className="mx-auto mt-3 block text-xs text-slate-400 file:mr-3 file:rounded-md file:border file:border-slate-700 file:bg-slate-900 file:px-2 file:py-1 file:text-slate-300"
+        />
       </div>
+      <label className="mt-3 inline-flex items-center gap-2 text-sm text-slate-300">
+        <input type="checkbox" checked={includeCharacter} onChange={(event) => setIncludeCharacter(event.target.checked)} />
+        Include character
+      </label>
       <textarea
         rows={4}
         placeholder="Describe what should happen in the background..."
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
         className="mt-4 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none"
       />
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
+          onClick={() => {
+            void studio.saveBackgroundMapping([
+              {
+                id: `background_${Date.now()}`,
+                includeCharacter,
+                description,
+                assets,
+              },
+            ])
+          }}
           className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-blue-600 to-emerald-500 px-4 py-2 text-sm font-medium text-white"
         >
           <WandSparkles size={14} />
@@ -30,6 +67,16 @@ export function BackgroundMappingPanel() {
         </button>
         <button
           type="button"
+          onClick={() => {
+            void studio.saveBackgroundMapping([
+              {
+                id: `background_${Date.now()}`,
+                includeCharacter,
+                description,
+                assets,
+              },
+            ])
+          }}
           className="inline-flex items-center gap-1 rounded-lg border border-blue-500 px-4 py-2 text-sm text-blue-300"
         >
           <Save size={14} />
