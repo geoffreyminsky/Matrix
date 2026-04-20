@@ -38,11 +38,16 @@ export function startJobWorker(): void {
   workerStarted = true
 
   setInterval(async () => {
-    const jobs = await listQueuedJobs()
-    for (const job of jobs) {
-      const freshest = await getJobById(job.id)
-      if (!freshest || freshest.status !== 'queued') continue
-      await processJob(freshest)
+    try {
+      const jobs = await listQueuedJobs()
+      for (const job of jobs) {
+        const freshest = await getJobById(job.id)
+        if (!freshest || freshest.status !== 'queued') continue
+        await processJob(freshest)
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown worker error'
+      console.warn(`[job-worker] ${message}`)
     }
   }, 2000)
 }

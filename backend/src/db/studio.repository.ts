@@ -13,21 +13,25 @@ export async function ensureStudioSchema(): Promise<void> {
   const db = getPoolOrNull()
   if (!db) return
 
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS projects (
-      id TEXT PRIMARY KEY,
-      payload JSONB NOT NULL,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-  `)
+  try {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS projects (
+        id TEXT PRIMARY KEY,
+        payload JSONB NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `)
 
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS jobs (
-      id TEXT PRIMARY KEY,
-      payload JSONB NOT NULL,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-  `)
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS jobs (
+        id TEXT PRIMARY KEY,
+        payload JSONB NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `)
+  } catch {
+    // Dev mode can continue without DB; repository falls back to memory.
+  }
 }
 
 export async function saveProject(project: StoryProject): Promise<void> {
@@ -37,12 +41,16 @@ export async function saveProject(project: StoryProject): Promise<void> {
     return
   }
 
-  await db.query(
-    `INSERT INTO projects (id, payload, updated_at)
-     VALUES ($1, $2::jsonb, NOW())
-     ON CONFLICT (id) DO UPDATE SET payload = $2::jsonb, updated_at = NOW()`,
-    [project.id, JSON.stringify(project)],
-  )
+  try {
+    await db.query(
+      `INSERT INTO projects (id, payload, updated_at)
+       VALUES ($1, $2::jsonb, NOW())
+       ON CONFLICT (id) DO UPDATE SET payload = $2::jsonb, updated_at = NOW()`,
+      [project.id, JSON.stringify(project)],
+    )
+  } catch {
+    projectMemory.set(project.id, project)
+  }
 }
 
 export async function getProjectById(projectId: string): Promise<StoryProject | null> {
@@ -51,9 +59,13 @@ export async function getProjectById(projectId: string): Promise<StoryProject | 
     return projectMemory.get(projectId) || null
   }
 
-  const result = await db.query<{ payload: StoryProject }>('SELECT payload FROM projects WHERE id = $1', [projectId])
-  if (!result.rows[0]) return null
-  return result.rows[0].payload
+  try {
+    const result = await db.query<{ payload: StoryProject }>('SELECT payload FROM projects WHERE id = $1', [projectId])
+    if (!result.rows[0]) return null
+    return result.rows[0].payload
+  } catch {
+    return projectMemory.get(projectId) || null
+  }
 }
 
 export async function saveJob(job: GenerationJob): Promise<void> {
@@ -63,12 +75,16 @@ export async function saveJob(job: GenerationJob): Promise<void> {
     return
   }
 
-  await db.query(
-    `INSERT INTO jobs (id, payload, updated_at)
-     VALUES ($1, $2::jsonb, NOW())
-     ON CONFLICT (id) DO UPDATE SET payload = $2::jsonb, updated_at = NOW()`,
-    [job.id, JSON.stringify(job)],
-  )
+  try {
+    await db.query(
+      `INSERT INTO jobs (id, payload, updated_at)
+       VALUES ($1, $2::jsonb, NOW())
+       ON CONFLICT (id) DO UPDATE SET payload = $2::jsonb, updated_at = NOW()`,
+      [job.id, JSON.stringify(job)],
+    )
+  } catch {
+    jobMemory.set(job.id, job)
+  }
 }
 
 export async function getJobById(jobId: string): Promise<GenerationJob | null> {
@@ -77,9 +93,13 @@ export async function getJobById(jobId: string): Promise<GenerationJob | null> {
     return jobMemory.get(jobId) || null
   }
 
-  const result = await db.query<{ payload: GenerationJob }>('SELECT payload FROM jobs WHERE id = $1', [jobId])
-  if (!result.rows[0]) return null
-  return result.rows[0].payload
+  try {
+    const result = await db.query<{ payload: GenerationJob }>('SELECT payload FROM jobs WHERE id = $1', [jobId])
+    if (!result.rows[0]) return null
+    return result.rows[0].payload
+  } catch {
+    return jobMemory.get(jobId) || null
+  }
 }
 
 export async function listQueuedJobs(): Promise<GenerationJob[]> {
@@ -88,9 +108,13 @@ export async function listQueuedJobs(): Promise<GenerationJob[]> {
     return [...jobMemory.values()].filter((job) => job.status === 'queued')
   }
 
-  const result = await db.query<{ payload: GenerationJob }>(
-    `SELECT payload FROM jobs WHERE payload->>'status' = 'queued' ORDER BY updated_at ASC LIMIT 10`,
-  )
-  return result.rows.map((row) => row.payload)
+  try {
+    const result = await db.query<{ payload: GenerationJob }>(
+      `SELECT payload FROM jobs WHERE payload->>'status' = 'queued' ORDER BY updated_at ASC LIMIT 10`,
+    )
+    return result.rows.map((row) => row.payload)
+  } catch {
+    return [...jobMemory.values()].filter((job) => job.status === 'queued')
+  }
 }
 

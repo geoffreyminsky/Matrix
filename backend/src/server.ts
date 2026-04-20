@@ -5,7 +5,15 @@ import { app } from './app'
 import { sanitizeErrorMessage } from './utils/sanitize'
 
 async function startServer() {
-  await ensureStudioSchema()
+  try {
+    await ensureStudioSchema()
+  } catch (error) {
+    const message = sanitizeErrorMessage(
+      error instanceof Error ? error.message : String(error),
+      'Database initialization failed',
+    )
+    console.warn(`[startup] ${message}. Continuing without DB connectivity.`)
+  }
   startJobWorker()
 
   app.listen(env.port, () => {
