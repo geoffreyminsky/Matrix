@@ -1,9 +1,12 @@
 import { SectionHeading } from '../SectionHeading'
-import { ShellCard } from '../ShellCard'
-import { CreateFilmFooterBar } from './CreateFilmFooterBar'
-import { CreateFilmTabs } from './CreateFilmTabs'
-import { CharacterMappingPanel } from './CharacterMappingPanel'
-import { StoryTextPanel } from './StoryTextPanel'
+import {
+  CharacterMappingPanel,
+  BackgroundMappingPanel,
+  ExpressionMappingPanel,
+  RemixVideosPanel,
+  StoryUploadPanel,
+  VideoOutputPanel,
+} from './components'
 
 export function CreateFilmSection() {
   return (
@@ -12,15 +15,14 @@ export function CreateFilmSection() {
         title="Create Your Film"
         subtitle="Upload your story, backgrounds, and characters to generate cohesive video content"
       />
-
-      <ShellCard>
-        <CreateFilmTabs />
-        <div className="grid gap-4 md:grid-cols-2">
-          <StoryTextPanel />
-          <CharacterMappingPanel />
-        </div>
-        <CreateFilmFooterBar />
-      </ShellCard>
+      <div className="space-y-6">
+        <StoryUploadPanel />
+        <CharacterMappingPanel />
+        <BackgroundMappingPanel />
+        <ExpressionMappingPanel />
+        <RemixVideosPanel />
+        <VideoOutputPanel />
+      </div>
     </section>
   )
 }

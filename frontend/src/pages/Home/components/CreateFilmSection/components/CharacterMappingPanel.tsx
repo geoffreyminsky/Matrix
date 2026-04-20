@@ -1,4 +1,4 @@
-import { ShellCard } from '../ShellCard'
+import { ShellCard } from '../../ShellCard'
 
 const mappingFeatures = [
   'Matches characters to assigned images',
