@@ -4,7 +4,6 @@ import { CtaSection } from './components/CtaSection'
 import { HeroSection } from './components/HeroSection'
 import { HowItWorksSection } from './components/HowItWorksSection'
 import { PrivacySection } from './components/PrivacySection'
-import { StudioBlocksSection } from './components/StudioBlocksSection'
 
 export function HomePage() {
   useEffect(() => {
@@ -26,7 +25,6 @@ export function HomePage() {
       <PrivacySection />
       <HowItWorksSection />
       <CreateFilmSection />
-      <StudioBlocksSection />
       <CtaSection />
     </div>
   )
