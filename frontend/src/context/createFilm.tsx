@@ -7,7 +7,7 @@ import type {
   FrontendExpressionMapping,
   FrontendProject,
   FrontendScene,
-} from '../hooks/useCreateFilm.types'
+} from '../hooks/createFilm.types'
 
 type CreateFilmState = {
   projectId: string | null
