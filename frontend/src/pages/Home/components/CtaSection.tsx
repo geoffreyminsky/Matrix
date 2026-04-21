@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react'
 
 export function CtaSection() {
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-24 md:px-8">
+    <section className="mx-auto max-w-6xl px-4 pb-24 pt-10 md:px-8">
       <div className="rounded-3xl border border-slate-800 bg-[radial-gradient(circle_at_20%_20%,rgba(37,99,235,.25),transparent_50%),#0b1220] px-6 py-16 text-center">
         <h2 className="text-5xl font-bold tracking-tight text-white">
           Ready to Build with <span className="text-blue-400">Matrix</span>?

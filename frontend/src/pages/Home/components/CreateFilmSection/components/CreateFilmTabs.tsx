@@ -31,7 +31,7 @@ export function CreateFilmTabs({ activeTab, onChange, tabEnabled }: Props) {
               active
                 ? 'border-blue-400 bg-blue-500/20 text-blue-200'
                 : enabled
-                  ? 'border-slate-700 text-slate-300 hover:border-slate-500'
+                  ? 'border-slate-700 text-slate-300 hover:border-slate-500 cursor-pointer'
                   : 'cursor-not-allowed border-slate-800 text-slate-500'
             }`}
           >

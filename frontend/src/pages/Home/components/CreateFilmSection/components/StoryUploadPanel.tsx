@@ -34,7 +34,7 @@ export function StoryUploadPanel({ studio }: Props) {
           onClick={() => {
             void studio.saveStoryDraft()
           }}
-          className="inline-flex items-center gap-1 rounded-lg border border-blue-500 px-3 py-2 text-xs text-blue-300"
+          className="inline-flex items-center gap-1 rounded-lg border border-blue-500 px-3 py-2 text-xs text-blue-300 hover:bg-blue-500/20 cursor-pointer"
         >
           <Save size={12} />
           Save
@@ -45,11 +45,12 @@ export function StoryUploadPanel({ studio }: Props) {
             void studio.extractCharactersAndScenes()
           }}
           disabled={storyLength < 50}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-700/20 cursor-pointer disabled:cursor-not-allowed"
         >
           <UserRoundSearch size={12} />
           Extract Characters
         </button>
+   
       </div>
     </ShellCard>
   )
