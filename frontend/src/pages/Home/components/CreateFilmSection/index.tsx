@@ -27,6 +27,16 @@ export function CreateFilmSection() {
         title="Create Your Film"
         subtitle="Upload your story, backgrounds, and characters to generate cohesive video content"
       />
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={studio.createNewFilm}
+          className="rounded-lg border border-blue-500 px-4 py-2 text-sm font-medium text-blue-300 transition hover:bg-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={state.status.kind === 'working'}
+        >
+          New Film
+        </button>
+      </div>
       <CreateFilmTabs
         activeTab={state.activeTab}
         onChange={setActiveTab}

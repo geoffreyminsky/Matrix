@@ -109,6 +109,24 @@ export function useCreateFilm() {
     updateState({ story })
   }
 
+  function createNewFilm() {
+    projectInitPromiseRef.current = null
+    updateState({
+      projectId: null,
+      title: '',
+      story: '',
+      characters: [],
+      scenes: [],
+      backgrounds: [],
+      expressions: [],
+      remixJobId: null,
+      videoOutputJobId: null,
+      activeTab: 'story',
+      uploadProgressByFile: {},
+      status: { kind: 'working', message: 'Creating a new film project...' },
+    })
+  }
+
   async function saveStoryDraft() {
     if (!state.title.trim()) {
       updateState({
@@ -261,6 +279,7 @@ export function useCreateFilm() {
     state,
     isProjectReady: Boolean(state.projectId),
     setActiveTab,
+    createNewFilm,
     updateTitle,
     updateStory,
     saveStoryDraft,
