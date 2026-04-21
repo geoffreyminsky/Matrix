@@ -56,10 +56,10 @@ export async function createProject(title: string): Promise<FrontendProject> {
   return data.project
 }
 
-export async function saveStory(projectId: string, story: string): Promise<FrontendProject> {
+export async function saveStory(projectId: string, title: string, story: string): Promise<FrontendProject> {
   const data = await request<{ project: FrontendProject }>(`/api/v1/projects/${projectId}/story`, {
     method: 'POST',
-    body: JSON.stringify({ story }),
+    body: JSON.stringify({ title, story }),
   })
   return data.project
 }

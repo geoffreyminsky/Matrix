@@ -19,8 +19,13 @@ function nowIso(): string {
   return new Date().toISOString()
 }
 
+function readParam(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) return value[0] || ''
+  return value || ''
+}
+
 async function loadProjectOr404(projectId: string, res: Response): Promise<StoryProject | null> {
-  const project = await getProjectById(projectId)
+  const project = await getProjectById(projectId);
   if (!project) {
     res.status(404).json({ ok: false, message: 'Project not found.' })
     return null
@@ -49,27 +54,34 @@ export async function createProjectHandler(req: Request, res: Response) {
 }
 
 export async function getProjectHandler(req: Request, res: Response) {
-  const project = await loadProjectOr404(req.params.projectId, res)
+  const projectId = readParam(req.params.projectId)
+  const project = await loadProjectOr404(projectId, res)
   if (!project) return
   return res.json({ ok: true, project })
 }
 
 export async function saveStoryHandler(req: Request, res: Response) {
-  const project = await loadProjectOr404(req.params.projectId, res)
+  const projectId = readParam(req.params.projectId)
+  const project = await loadProjectOr404(projectId, res)
   if (!project) return
 
   const story = readStory(req)
+  const title = readProjectTitle(req)
+  if (!title.trim()) {
+    return res.status(400).json({ ok: false, message: 'Story title is required.' })
+  }
   if (story.length < 50) {
     return res.status(400).json({ ok: false, message: 'Story must be at least 50 characters long.' })
   }
 
-  const updated: StoryProject = { ...project, story, updatedAt: nowIso() }
+  const updated: StoryProject = { ...project, title, story, updatedAt: nowIso() }
   await saveProject(updated)
   return res.json({ ok: true, project: updated })
 }
 
 export async function splitScenesHandler(req: Request, res: Response) {
-  const project = await loadProjectOr404(req.params.projectId, res)
+  const projectId = readParam(req.params.projectId)
+  const project = await loadProjectOr404(projectId, res)
   if (!project) return
   if (project.story.length < 50) {
     return res.status(400).json({ ok: false, message: 'Save a story with at least 50 characters before extraction.' })
@@ -95,7 +107,8 @@ export async function splitScenesHandler(req: Request, res: Response) {
 }
 
 export async function mapCharactersHandler(req: Request, res: Response) {
-  const project = await loadProjectOr404(req.params.projectId, res)
+  const projectId = readParam(req.params.projectId)
+  const project = await loadProjectOr404(projectId, res)
   if (!project) return
 
   const mappings = readCharacterMappings(req)
@@ -117,7 +130,8 @@ export async function mapCharactersHandler(req: Request, res: Response) {
 }
 
 export async function mapBackgroundsHandler(req: Request, res: Response) {
-  const project = await loadProjectOr404(req.params.projectId, res)
+  const projectId = readParam(req.params.projectId)
+  const project = await loadProjectOr404(projectId, res)
   if (!project) return
   const updated: StoryProject = {
     ...project,
@@ -129,7 +143,8 @@ export async function mapBackgroundsHandler(req: Request, res: Response) {
 }
 
 export async function mapExpressionsHandler(req: Request, res: Response) {
-  const project = await loadProjectOr404(req.params.projectId, res)
+  const projectId = readParam(req.params.projectId)
+  const project = await loadProjectOr404(projectId, res)
   if (!project) return
   const updated: StoryProject = {
     ...project,
@@ -154,7 +169,8 @@ function createQueuedJob(projectId: string, kind: 'remix' | 'video_output', inpu
 }
 
 export async function createRemixJobHandler(req: Request, res: Response) {
-  const project = await loadProjectOr404(req.params.projectId, res)
+  const projectId = readParam(req.params.projectId)
+  const project = await loadProjectOr404(projectId, res)
   if (!project) return
   const config = readRemixConfig(req)
   if (config.assets.length < 2) {
@@ -170,7 +186,8 @@ export async function createRemixJobHandler(req: Request, res: Response) {
 }
 
 export async function createVideoOutputJobHandler(req: Request, res: Response) {
-  const project = await loadProjectOr404(req.params.projectId, res)
+  const projectId = readParam(req.params.projectId)
+  const project = await loadProjectOr404(projectId, res)
   if (!project) return
   const config = readVideoOutputConfig(req)
   if (config.assets.length < 1) {
@@ -186,7 +203,8 @@ export async function createVideoOutputJobHandler(req: Request, res: Response) {
 }
 
 export async function getJobHandler(req: Request, res: Response) {
-  const job = await getJobById(req.params.jobId)
+  const jobId = readParam(req.params.jobId)
+  const job = await getJobById(jobId)
   if (!job) {
     return res.status(404).json({ ok: false, message: 'Job not found.' })
   }

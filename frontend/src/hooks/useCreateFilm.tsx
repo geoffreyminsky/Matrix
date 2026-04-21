@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useGlobalContextToCreateFilm } from '../context/createFilm'
 import {
   createProject,
@@ -43,20 +43,42 @@ const MAX_ASSETS = 20
 
 export function useCreateFilm() {
   const { state, updateState, setProjectFromApi } = useGlobalContextToCreateFilm()
+  const projectInitPromiseRef = useRef<Promise<string> | null>(null)
 
-  useEffect(() => {
-    if (state.projectId) return
-    createProject('Create Your Film')
-      .then((project) => setProjectFromApi(project))
-      .catch((error) =>
+  async function ensureProjectId(): Promise<string> {
+    if (state.projectId) {
+      return state.projectId
+    }
+    if (projectInitPromiseRef.current) {
+      return projectInitPromiseRef.current
+    }
+
+    const pending = createProject(state.title.trim() || 'Create Your Film')
+      .then((project) => {
+        setProjectFromApi(project)
+        return project.id
+      })
+      .catch((error) => {
         updateState({
           status: {
             kind: 'error',
             message: error instanceof Error ? error.message : 'Failed to initialize project.',
           },
-        }),
-      )
-  }, [setProjectFromApi, state.projectId, updateState])
+        })
+        throw error
+      })
+      .finally(() => {
+        projectInitPromiseRef.current = null
+      })
+
+    projectInitPromiseRef.current = pending
+    return pending
+  }
+
+  useEffect(() => {
+    if (state.projectId) return
+    void ensureProjectId()
+  }, [state.projectId])
 
   async function runAction<T>(work: () => Promise<T>, successMessage: string): Promise<T | null> {
     updateState({ status: { kind: 'working', message: 'Working...' } })
@@ -75,15 +97,12 @@ export function useCreateFilm() {
     }
   }
 
-  function ensureProjectId(): string {
-    if (!state.projectId) {
-      throw new Error('Project is still loading. Please wait a moment.')
-    }
-    return state.projectId
-  }
-
   function setActiveTab(activeTab: CreateFilmTabId) {
     updateState({ activeTab })
+  }
+
+  function updateTitle(title: string) {
+    updateState({ title })
   }
 
   function updateStory(story: string) {
@@ -91,19 +110,41 @@ export function useCreateFilm() {
   }
 
   async function saveStoryDraft() {
+    if (!state.title.trim()) {
+      updateState({
+        status: { kind: 'error', message: 'Please enter a story title first.' },
+      })
+      return
+    }
     if (state.story.trim().length < 50) {
       updateState({
         status: { kind: 'error', message: 'Story must be at least 50 characters.' },
       })
       return
     }
-    const projectId = ensureProjectId()
-    const project = await runAction(() => saveStory(projectId, state.story), 'Story saved.')
+    const projectId = await ensureProjectId()
+    const project = await runAction(() => saveStory(projectId, state.title, state.story), 'Story saved.')
     if (project) setProjectFromApi(project)
   }
 
   async function extractCharactersAndScenes() {
-    const projectId = ensureProjectId()
+    if (!state.title.trim()) {
+      updateState({
+        status: { kind: 'error', message: 'Please enter a story title first.' },
+      })
+      return
+    }
+    if (state.story.trim().length < 50) {
+      updateState({
+        status: { kind: 'error', message: 'Story must be at least 50 characters.' },
+      })
+      return
+    }
+
+    const projectId = await ensureProjectId()
+    const savedProject = await runAction(() => saveStory(projectId, state.title, state.story), 'Story saved.')
+    if (savedProject) setProjectFromApi(savedProject)
+
     const project = await runAction(() => splitScenes(projectId), 'Characters and scenes extracted.')
     if (project) setProjectFromApi(project)
   }
@@ -116,19 +157,19 @@ export function useCreateFilm() {
   }
 
   async function saveCharacterMapping() {
-    const projectId = ensureProjectId()
+    const projectId = await ensureProjectId()
     const project = await runAction(() => mapCharacters(projectId, state.characters), 'Character mapping saved.')
     if (project) setProjectFromApi(project)
   }
 
   async function saveBackgroundMapping(backgrounds: FrontendBackgroundMapping[]) {
-    const projectId = ensureProjectId()
+    const projectId = await ensureProjectId()
     const project = await runAction(() => mapBackgrounds(projectId, backgrounds), 'Background mapping saved.')
     if (project) setProjectFromApi(project)
   }
 
   async function saveExpressionMapping(expressions: FrontendExpressionMapping[]) {
-    const projectId = ensureProjectId()
+    const projectId = await ensureProjectId()
     const project = await runAction(() => mapExpressions(projectId, expressions), 'Expression mapping saved.')
     if (project) setProjectFromApi(project)
   }
@@ -141,7 +182,7 @@ export function useCreateFilm() {
       throw new Error(`You can upload up to ${MAX_ASSETS} files.`)
     }
 
-    const projectId = ensureProjectId()
+    const projectId = await ensureProjectId()
     const assetUrls: string[] = []
     for (const file of files) {
       const presign = await requestPresign(projectId, flow, file)
@@ -160,7 +201,7 @@ export function useCreateFilm() {
 
   async function createRemix(remixForm: RemixForm, files: File[]) {
     const assets = await uploadAssets('remix', files, 2)
-    const projectId = ensureProjectId()
+    const projectId = await ensureProjectId()
     const jobId = await runAction(
       () => createRemixJob(projectId, { ...remixForm, assets }),
       'Remix job started. Polling status...',
@@ -172,7 +213,7 @@ export function useCreateFilm() {
 
   async function createVideoOutput(outputForm: VideoOutputForm, files: File[]) {
     const assets = await uploadAssets('video-output', files, 1)
-    const projectId = ensureProjectId()
+    const projectId = await ensureProjectId()
     const jobId = await runAction(
       () => createVideoOutputJob(projectId, { ...outputForm, assets }),
       'Video output job started. Polling status...',
@@ -218,7 +259,9 @@ export function useCreateFilm() {
 
   return {
     state,
+    isProjectReady: Boolean(state.projectId),
     setActiveTab,
+    updateTitle,
     updateStory,
     saveStoryDraft,
     extractCharactersAndScenes,
