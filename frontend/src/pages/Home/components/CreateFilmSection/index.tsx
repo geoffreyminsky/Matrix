@@ -31,7 +31,7 @@ export function CreateFilmSection() {
         <button
           type="button"
           onClick={studio.createNewFilm}
-          className="rounded-lg border border-blue-500 px-4 py-2 text-sm font-medium text-blue-300 transition hover:bg-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg border border-blue-500 px-4 py-2 text-sm font-medium text-blue-300 transition hover:bg-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
           disabled={state.status.kind === 'working'}
         >
           New Film
