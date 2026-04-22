@@ -235,6 +235,7 @@ export async function createPresignHandler(req: Request, res: Response) {
     })
     return res.json({ ok: true, ...uploaded })
   } catch (error) {
+    console.error('[uploads/media]', error)
     return res.status(500).json({
       ok: false,
       message: error instanceof Error ? error.message : 'Unable to upload media.',

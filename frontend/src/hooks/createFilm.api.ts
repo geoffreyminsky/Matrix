@@ -138,7 +138,12 @@ export async function uploadMediaAsset(projectId: string, flow: string, file: Fi
           resolve('')
         }
       } else {
-        reject(new Error(`Upload failed with status ${xhr.status}`))
+        try {
+          const payload = JSON.parse(xhr.responseText) as { message?: string }
+          reject(new Error(payload.message || `Upload failed with status ${xhr.status}`))
+        } catch {
+          reject(new Error(`Upload failed with status ${xhr.status}`))
+        }
       }
     }
     xhr.onerror = () => reject(new Error('Upload request failed'))

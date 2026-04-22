@@ -20,7 +20,7 @@ export async function uploadToCloudinary(input: UploadInput): Promise<{
     ? input.originalName.slice(input.originalName.lastIndexOf('.'))
     : ''
   const baseName = sanitizeSegment(input.originalName.replace(extension, ''))
-  const key = `projects/${sanitizeSegment(input.projectId)}/${sanitizeSegment(input.flow)}/${createId(baseName)}`
+  const key = createId(baseName)
   const folder = `matrix/${sanitizeSegment(input.projectId)}/${sanitizeSegment(input.flow)}`
 
   const uploaded = await cloudinary.uploader.upload(input.filePath, {
