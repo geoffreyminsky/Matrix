@@ -174,6 +174,9 @@ export async function createRemixJobHandler(req: Request, res: Response) {
   const project = await loadProjectOr404(projectId, res)
   if (!project) return
   const config = readRemixConfig(req)
+  if (!config.prompt.trim()) {
+    return res.status(400).json({ ok: false, message: 'Remix prompt is required.' })
+  }
   if (config.assets.length < 2) {
     return res.status(400).json({ ok: false, message: 'Remix requires 2 to 20 video assets.' })
   }
@@ -191,6 +194,9 @@ export async function createVideoOutputJobHandler(req: Request, res: Response) {
   const project = await loadProjectOr404(projectId, res)
   if (!project) return
   const config = readVideoOutputConfig(req)
+  if (!config.prompt.trim()) {
+    return res.status(400).json({ ok: false, message: 'Video output prompt is required.' })
+  }
   if (config.assets.length < 1) {
     return res.status(400).json({ ok: false, message: 'Video Output requires at least one media asset.' })
   }

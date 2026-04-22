@@ -48,7 +48,7 @@ export function BackgroundMappingPanel({ studio }: Props) {
         className="mt-4 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none"
       />
       <div className="mt-3 flex flex-wrap gap-2">
-        <button
+        {/* <button
           type="button"
           onClick={() => {
             void studio.saveBackgroundMapping([
@@ -64,7 +64,7 @@ export function BackgroundMappingPanel({ studio }: Props) {
         >
           <WandSparkles size={14} />
           Generate Video
-        </button>
+        </button> */}
         <button
           type="button"
           onClick={() => {

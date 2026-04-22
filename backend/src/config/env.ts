@@ -13,6 +13,7 @@ export const env = {
   openAiModel: process.env.OPENAI_MODEL || 'gpt-5.4',
   openAiApiKey: (process.env.OPENAI_API_KEY || '').trim(),
   runwayModel: process.env.RUNWAY_MODEL || 'gen4_image',
+  runwayVideoModel: process.env.RUNWAY_VIDEO_MODEL || 'gen4.5',
   runwayApiKey: (process.env.RUNWAY_API_KEY || '').trim(),
   databaseUrl: (process.env.DATABASE_URL || '').trim(),
   cloudinaryCloudName: (process.env.CLOUDINARY_CLOUD_NAME || '').trim(),

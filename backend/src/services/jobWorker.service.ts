@@ -1,5 +1,6 @@
 import { env } from '../config/env'
 import { getJobById, listQueuedJobs, saveJob } from '../db/studio.repository'
+import { generateVideoWithRunway } from './runway.service'
 import type { GenerationJob } from '../types/studio'
 
 let workerStarted = false
@@ -14,7 +15,12 @@ async function processJob(job: GenerationJob): Promise<void> {
 
   try {
     await new Promise((resolve) => setTimeout(resolve, env.defaultJobDelayMs))
-    const outputUrl = `https://example-output.local/${processing.projectId}/${processing.kind}/${processing.id}.mp4`
+    const input = processing.input
+    const outputUrl = await generateVideoWithRunway({
+      promptText: input.prompt,
+      durationSeconds: 'durationSeconds' in input ? input.durationSeconds : 5,
+      promptImage: input.assets[0],
+    })
     const done: GenerationJob = {
       ...processing,
       status: 'completed',

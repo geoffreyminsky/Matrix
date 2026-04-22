@@ -134,3 +134,59 @@ export async function generateWithRunway(
     };
   }
 }
+
+type RunwayVideoInput = {
+  promptText: string
+  durationSeconds: number
+  promptImage?: string
+}
+
+export async function generateVideoWithRunway(input: RunwayVideoInput): Promise<string> {
+  if (!env.runwayApiKey) {
+    throw new Error('RUNWAY_API_KEY is not configured on the server.')
+  }
+
+  const client = new RunwayML({ apiKey: env.runwayApiKey })
+  const createPayload: Record<string, unknown> = {
+    model: env.runwayVideoModel,
+    promptText: input.promptText,
+    ratio: '1280:720',
+    duration: Math.max(5, Math.min(10, Math.round(input.durationSeconds))),
+  }
+  if (input.promptImage) {
+    createPayload.promptImage = input.promptImage
+  }
+
+  const createResponse = (client as any).imageToVideo.create(createPayload)
+
+  if (typeof (createResponse as any).waitForTaskOutput === 'function') {
+    const task = await (createResponse as any).waitForTaskOutput()
+    const output = Array.isArray(task?.output) ? task.output : []
+    const url = typeof output[0] === 'string' ? output[0] : ''
+    if (!url) throw new Error('Runway task completed without output URL.')
+    return url
+  }
+
+  const createdTask = await createResponse
+  const taskId = (createdTask as any)?.id
+  if (!taskId) {
+    throw new Error('Runway did not return task ID.')
+  }
+
+  for (let i = 0; i < 60; i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 5000))
+    const task = await client.tasks.retrieve(taskId)
+    const status = (task as any)?.status
+    if (status === 'SUCCEEDED') {
+      const output = Array.isArray((task as any)?.output) ? (task as any).output : []
+      const url = typeof output[0] === 'string' ? output[0] : ''
+      if (!url) throw new Error('Runway task succeeded without output URL.')
+      return url
+    }
+    if (status === 'FAILED' || status === 'CANCELLED') {
+      throw new TaskFailedError(task as any)
+    }
+  }
+
+  throw new Error('Runway task timed out while waiting for output.')
+}
