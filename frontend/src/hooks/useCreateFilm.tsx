@@ -204,15 +204,27 @@ export function useCreateFilm() {
     const assetUrls: string[] = []
     for (const file of files) {
       const presign = await requestPresign(projectId, flow, file)
-      await uploadFileWithProgress(presign.uploadUrl, file, (pct) => {
-        updateState({
-          uploadProgressByFile: {
-            ...state.uploadProgressByFile,
-            [file.name]: pct,
-          },
-        })
+      const uploadedUrl = await uploadFileWithProgress(
+        presign.uploadUrl,
+        presign.uploadMethod,
+        presign.formFields,
+        file,
+        (pct) => {
+          updateState({
+            uploadProgressByFile: {
+              ...state.uploadProgressByFile,
+              [file.name]: pct,
+            },
+          })
+        },
+      )
+      updateState({
+        uploadProgressByFile: {
+          ...state.uploadProgressByFile,
+          [file.name]: 100,
+        },
       })
-      assetUrls.push(presign.assetUrl)
+      assetUrls.push(uploadedUrl || presign.assetUrl)
     }
     return assetUrls
   }

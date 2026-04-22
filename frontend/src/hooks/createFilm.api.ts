@@ -122,6 +122,8 @@ export async function getJob(jobId: string): Promise<{ status: string; outputUrl
 export async function requestPresign(projectId: string, flow: string, file: File) {
   return request<{
     uploadUrl: string
+    uploadMethod: 'POST'
+    formFields: Record<string, string>
     assetUrl: string
     assetKey: string
   }>('/api/v1/uploads/presign', {
@@ -137,12 +139,14 @@ export async function requestPresign(projectId: string, flow: string, file: File
 
 export async function uploadFileWithProgress(
   uploadUrl: string,
+  uploadMethod: 'POST',
+  formFields: Record<string, string>,
   file: File,
   onProgress: (pct: number) => void,
-): Promise<void> {
-  await new Promise((resolve, reject) => {
+): Promise<string> {
+  return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
-    xhr.open('PUT', uploadUrl)
+    xhr.open(uploadMethod, uploadUrl)
     xhr.upload.onprogress = (event) => {
       if (!event.lengthComputable) return
       onProgress(Math.round((event.loaded / event.total) * 100))
@@ -150,13 +154,23 @@ export async function uploadFileWithProgress(
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         onProgress(100)
-        resolve(null)
+        try {
+          const payload = JSON.parse(xhr.responseText) as { secure_url?: string; url?: string }
+          resolve(payload.secure_url || payload.url || '')
+        } catch {
+          resolve('')
+        }
       } else {
         reject(new Error(`Upload failed with status ${xhr.status}`))
       }
     }
     xhr.onerror = () => reject(new Error('Upload request failed'))
-    xhr.send(file)
+    const formData = new FormData()
+    Object.entries(formFields).forEach(([key, value]) => {
+      formData.append(key, value)
+    })
+    formData.append('file', file)
+    xhr.send(formData)
   })
 }
 
