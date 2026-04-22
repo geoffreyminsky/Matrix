@@ -34,10 +34,11 @@ type OutputPayload = {
 }
 
 async function request<T>(path: string, options: RequestInit): Promise<T> {
+  const hasFormDataBody = typeof FormData !== 'undefined' && options.body instanceof FormData
   const response = await fetch(`${apiBaseUrl}${path}`, {
     ...options,
     headers: {
-      'Content-Type': 'application/json',
+      ...(hasFormDataBody ? {} : { 'Content-Type': 'application/json' }),
       ...(options.headers || {}),
     },
   })
@@ -119,34 +120,10 @@ export async function getJob(jobId: string): Promise<{ status: string; outputUrl
   return data.job
 }
 
-export async function requestPresign(projectId: string, flow: string, file: File) {
-  return request<{
-    uploadUrl: string
-    uploadMethod: 'POST'
-    formFields: Record<string, string>
-    assetUrl: string
-    assetKey: string
-  }>('/api/v1/uploads/presign', {
-    method: 'POST',
-    body: JSON.stringify({
-      projectId,
-      flow,
-      fileName: file.name,
-      contentType: file.type || 'application/octet-stream',
-    }),
-  })
-}
-
-export async function uploadFileWithProgress(
-  uploadUrl: string,
-  uploadMethod: 'POST',
-  formFields: Record<string, string>,
-  file: File,
-  onProgress: (pct: number) => void,
-): Promise<string> {
+export async function uploadMediaAsset(projectId: string, flow: string, file: File, onProgress: (pct: number) => void): Promise<string> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
-    xhr.open(uploadMethod, uploadUrl)
+    xhr.open('POST', `${apiBaseUrl}/api/v1/uploads/media`)
     xhr.upload.onprogress = (event) => {
       if (!event.lengthComputable) return
       onProgress(Math.round((event.loaded / event.total) * 100))
@@ -155,8 +132,8 @@ export async function uploadFileWithProgress(
       if (xhr.status >= 200 && xhr.status < 300) {
         onProgress(100)
         try {
-          const payload = JSON.parse(xhr.responseText) as { secure_url?: string; url?: string }
-          resolve(payload.secure_url || payload.url || '')
+          const payload = JSON.parse(xhr.responseText) as { assetUrl?: string }
+          resolve(payload.assetUrl || '')
         } catch {
           resolve('')
         }
@@ -166,10 +143,10 @@ export async function uploadFileWithProgress(
     }
     xhr.onerror = () => reject(new Error('Upload request failed'))
     const formData = new FormData()
-    Object.entries(formFields).forEach(([key, value]) => {
-      formData.append(key, value)
-    })
-    formData.append('file', file)
+    formData.append('projectId', projectId)
+    formData.append('flow', flow)
+    const fieldName = file.type.startsWith('video/') ? 'video' : 'image'
+    formData.append(fieldName, file)
     xhr.send(formData)
   })
 }

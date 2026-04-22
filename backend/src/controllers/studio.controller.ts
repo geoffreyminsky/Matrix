@@ -1,17 +1,18 @@
 import type { Request, Response } from 'express'
+import { unlink } from 'fs/promises'
 import { getJobById, getProjectById, saveJob, saveProject } from '../db/studio.repository'
 import { splitStoryIntoScenes } from '../services/storyPlanner.service'
-import { createPresignedUpload } from '../services/upload.service'
+import { uploadToCloudinary } from '../services/upload.service'
 import type { GenerationJob, StoryProject } from '../types/studio'
 import { createId } from '../utils/id'
 import {
   readBackgroundMappings,
   readCharacterMappings,
   readExpressionMappings,
-  readPresignPayload,
   readProjectTitle,
   readRemixConfig,
   readStory,
+  readUploadPayload,
   readVideoOutputConfig,
 } from '../validators/studio.validator'
 
@@ -212,19 +213,38 @@ export async function getJobHandler(req: Request, res: Response) {
 }
 
 export async function createPresignHandler(req: Request, res: Response) {
-  const payload = readPresignPayload(req)
-  if (!payload.projectId || !payload.fileName) {
-    return res.status(400).json({ ok: false, message: 'projectId and fileName are required.' })
+  const payload = readUploadPayload(req)
+  if (!payload.projectId || !payload.flow) {
+    return res.status(400).json({ ok: false, message: 'projectId and flow are required.' })
+  }
+
+  const file =
+    (req as any).files?.image?.[0] ||
+    (req as any).files?.video?.[0] ||
+    (req as any).files?.file?.[0]
+  if (!file?.path || !file?.originalname) {
+    return res.status(400).json({ ok: false, message: 'No file uploaded.' })
   }
 
   try {
-    const presigned = createPresignedUpload(payload)
-    return res.json({ ok: true, ...presigned })
+    const uploaded = await uploadToCloudinary({
+      projectId: payload.projectId,
+      flow: payload.flow,
+      filePath: file.path,
+      originalName: file.originalname,
+    })
+    return res.json({ ok: true, ...uploaded })
   } catch (error) {
     return res.status(500).json({
       ok: false,
-      message: error instanceof Error ? error.message : 'Unable to create upload URL.',
+      message: error instanceof Error ? error.message : 'Unable to upload media.',
     })
+  } finally {
+    try {
+      await unlink(file.path)
+    } catch {
+      // temp cleanup best-effort
+    }
   }
 }
 

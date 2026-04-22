@@ -46,7 +46,7 @@ export function readCharacterMappings(req: Request): Array<{
         assets: asStringArray(e?.assets).slice(0, 20),
       }
     })
-    .filter((item) => item.id)
+    .filter((item: any) => item.id)
 }
 
 export function readBackgroundMappings(req: Request): BackgroundMapping[] {
@@ -101,17 +101,13 @@ export function readVideoOutputConfig(req: Request): VideoOutputConfig {
   }
 }
 
-export function readPresignPayload(req: Request): {
+export function readUploadPayload(req: Request): {
   projectId: string
   flow: string
-  fileName: string
-  contentType: string
 } {
   return {
     projectId: asString(req.body?.projectId),
     flow: asString(req.body?.flow) || 'misc',
-    fileName: asString(req.body?.fileName),
-    contentType: asString(req.body?.contentType) || 'application/octet-stream',
   }
 }
 

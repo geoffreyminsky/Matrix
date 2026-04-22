@@ -8,10 +8,9 @@ import {
   mapBackgrounds,
   mapCharacters,
   mapExpressions,
-  requestPresign,
   saveStory,
   splitScenes,
-  uploadFileWithProgress,
+  uploadMediaAsset,
 } from './createFilm.api'
 import type {
   CreateFilmTabId,
@@ -203,28 +202,24 @@ export function useCreateFilm() {
     const projectId = await ensureProjectId()
     const assetUrls: string[] = []
     for (const file of files) {
-      const presign = await requestPresign(projectId, flow, file)
-      const uploadedUrl = await uploadFileWithProgress(
-        presign.uploadUrl,
-        presign.uploadMethod,
-        presign.formFields,
-        file,
-        (pct) => {
-          updateState({
-            uploadProgressByFile: {
-              ...state.uploadProgressByFile,
-              [file.name]: pct,
-            },
-          })
-        },
-      )
+      const uploadedUrl = await uploadMediaAsset(projectId, flow, file, (pct) => {
+        updateState({
+          uploadProgressByFile: {
+            ...state.uploadProgressByFile,
+            [file.name]: pct,
+          },
+        })
+      })
       updateState({
         uploadProgressByFile: {
           ...state.uploadProgressByFile,
           [file.name]: 100,
         },
       })
-      assetUrls.push(uploadedUrl || presign.assetUrl)
+      if (!uploadedUrl) {
+        throw new Error(`Upload failed for ${file.name}.`)
+      }
+      assetUrls.push(uploadedUrl)
     }
     return assetUrls
   }
