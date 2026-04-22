@@ -9,7 +9,7 @@ type Props = {
 export function StoryUploadPanel({ studio }: Props) {
   const titleLength = studio.state.title.trim().length
   const storyLength = studio.state.story.trim().length
-  const disableActions = !studio.isProjectReady
+  // const disableActions = !studio.isProjectReady
 
   return (
     <ShellCard>
@@ -46,7 +46,7 @@ export function StoryUploadPanel({ studio }: Props) {
           onClick={() => {
             void studio.saveStoryDraft()
           }}
-          disabled={disableActions || titleLength === 0 || storyLength < 50}
+          disabled={ titleLength === 0 || storyLength < 50}
           className="inline-flex items-center gap-1 rounded-lg border border-blue-500 px-3 py-2 text-xs text-blue-300 hover:bg-blue-500/20 cursor-pointer disabled:cursor-not-allowed"
         >
           <Save size={12} />
@@ -57,7 +57,7 @@ export function StoryUploadPanel({ studio }: Props) {
           onClick={() => {
             void studio.extractCharactersAndScenes()
           }}
-          disabled={disableActions || titleLength === 0 || storyLength < 50}
+          disabled={ titleLength === 0 || storyLength < 50}
           className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-700/20 cursor-pointer disabled:cursor-not-allowed"
         >
           <UserRoundSearch size={12} />
