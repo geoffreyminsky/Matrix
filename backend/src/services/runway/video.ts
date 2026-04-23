@@ -30,7 +30,7 @@ async function createVideoToVideoTask(client: any, payload: Record<string, unkno
   throw new Error('Unable to create video_to_video task.')
 }
 
-export async function generateVideoWithRunway(input: RunwayVideoInput): Promise<string> {
+export async function TextOrImageToVideoWithGen45(input: RunwayVideoInput): Promise<string> {
   const client = createRunwayClient()
   const duration = clampDuration(input.durationSeconds)
   const promptText = input.promptText.trim()
@@ -70,3 +70,34 @@ export async function generateVideoWithRunway(input: RunwayVideoInput): Promise<
   return waitForRunwayTaskOutput(client, createResponse)
 }
 
+export async function ImageToVideoWithGen4_video_turbo(input: RunwayVideoInput): Promise<string> {
+  const client = createRunwayClient()
+  const duration = clampDuration(input.durationSeconds)
+  const promptText = input.promptText.trim()
+  const model = env.runwayVideoModel as any
+  const ratio = '1280:720'
+
+  const createResponse = client.imageToVideo.create({
+    model,
+    promptText,
+    ratio,
+    duration,
+  } as any)
+  return waitForRunwayTaskOutput(client, createResponse)
+}
+
+export async function ImageToVideoWithGen4_video_turbo(input: RunwayVideoInput): Promise<string> {
+  const client = createRunwayClient()
+  const duration = clampDuration(input.durationSeconds)
+  const promptText = input.promptText.trim()
+  const model = env.runwayVideoModel as any
+  const ratio = '1280:720'
+
+  const createResponse = client.imageToVideo.create({
+    model,
+    promptText,
+    ratio,
+    duration,
+  } as any)
+  return waitForRunwayTaskOutput(client, createResponse)
+}
