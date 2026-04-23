@@ -31,7 +31,7 @@ function formatErrorForResponse(error: unknown): { status: number; message: stri
   }
 }
 
-export async function TextOrImageToImageWithGen4imagemodel(input: RunwayImageInput): Promise<GenerateResponse> {
+export async function TextOrImageToImageWithGen4_image(input: RunwayImageInput): Promise<GenerateResponse> {
   try {
     const client = createRunwayClient(input.apiKey)
     const model = 'gen4_image'

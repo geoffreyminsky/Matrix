@@ -3,32 +3,7 @@ import { createRunwayClient } from './client'
 import { detectRemoteMediaKind } from './mediaType'
 import { waitForRunwayTaskOutput } from './task'
 
-export type RunwayVideoInput = {
-  promptText: string
-  durationSeconds: number
-  promptMediaUrl?: string
-}
 
-function clampDuration(seconds: number): number {
-  return Math.max(5, Math.min(10, Math.round(seconds || 5)))
-}
-
-async function createVideoToVideoTask(client: any, payload: Record<string, unknown>): Promise<any> {
-  const videoToVideo = client?.videoToVideo
-  if (!videoToVideo || typeof videoToVideo.create !== 'function') {
-    throw new Error('video_to_video is not supported by current Runway SDK version.')
-  }
-
-  const attempts: Array<Record<string, unknown>> = [payload]
-  for (const attempt of attempts) {
-    try {
-      return videoToVideo.create(attempt)
-    } catch (error) {
-      if (attempt === attempts[attempts.length - 1]) throw error
-    }
-  }
-  throw new Error('Unable to create video_to_video task.')
-}
 
 export async function TextOrImageToVideoWithGen45(input: RunwayVideoInput): Promise<string> {
   const client = createRunwayClient()
@@ -70,7 +45,7 @@ export async function TextOrImageToVideoWithGen45(input: RunwayVideoInput): Prom
   return waitForRunwayTaskOutput(client, createResponse)
 }
 
-export async function ImageToVideoWithGen4_video_turbo(input: RunwayVideoInput): Promise<string> {
+export async function ImageToVideoWithGen4_turbo(input: RunwayVideoInput): Promise<string> {
   const client = createRunwayClient()
   const duration = clampDuration(input.durationSeconds)
   const promptText = input.promptText.trim()
@@ -86,7 +61,7 @@ export async function ImageToVideoWithGen4_video_turbo(input: RunwayVideoInput):
   return waitForRunwayTaskOutput(client, createResponse)
 }
 
-export async function ImageToVideoWithGen4_video_turbo(input: RunwayVideoInput): Promise<string> {
+export async function VideoPlusTextOrImageToVideoWithGen4_aleph(input: RunwayVideoInput): Promise<string> {
   const client = createRunwayClient()
   const duration = clampDuration(input.durationSeconds)
   const promptText = input.promptText.trim()
@@ -101,3 +76,68 @@ export async function ImageToVideoWithGen4_video_turbo(input: RunwayVideoInput):
   } as any)
   return waitForRunwayTaskOutput(client, createResponse)
 }
+
+export async function ImageOrVideoToVideoWithAct2(input: RunwayVideoInput): Promise<string> {
+  const client = createRunwayClient()
+  const duration = clampDuration(input.durationSeconds)
+  const promptText = input.promptText.trim()
+  const model = env.runwayVideoModel as any
+  const ratio = '1280:720'
+
+  const createResponse = client.imageToVideo.create({
+    model,
+    promptText,
+    ratio,
+    duration,
+  } as any)
+  return waitForRunwayTaskOutput(client, createResponse)
+}
+
+export async function TextOrImageToVideoWithVeo3(input: RunwayVideoInput): Promise<string> {
+  const client = createRunwayClient()
+  const duration = clampDuration(input.durationSeconds)
+  const promptText = input.promptText.trim()
+  const model = env.runwayVideoModel as any
+  const ratio = '1280:720'
+
+  const createResponse = client.imageToVideo.create({
+    model,
+    promptText,
+    ratio,
+    duration,
+  } as any)
+  return waitForRunwayTaskOutput(client, createResponse)
+}
+
+export async function TextOrImageToVideoWithVeo31(input: RunwayVideoInput): Promise<string> {
+  const client = createRunwayClient()
+  const duration = clampDuration(input.durationSeconds)
+  const promptText = input.promptText.trim()
+  const model = env.runwayVideoModel as any
+  const ratio = '1280:720'
+
+  const createResponse = client.imageToVideo.create({
+    model,
+    promptText,
+    ratio,
+    duration,
+  } as any)
+  return waitForRunwayTaskOutput(client, createResponse)
+}
+
+export async function TextOrImageToVideoWithVeo31_fast(input: RunwayVideoInput): Promise<string> {
+  const client = createRunwayClient()
+  const duration = clampDuration(input.durationSeconds)
+  const promptText = input.promptText.trim()
+  const model = env.runwayVideoModel as any
+  const ratio = '1280:720'
+
+  const createResponse = client.imageToVideo.create({
+    model,
+    promptText,
+    ratio,
+    duration,
+  } as any)
+  return waitForRunwayTaskOutput(client, createResponse)
+}
+
