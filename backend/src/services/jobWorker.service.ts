@@ -19,7 +19,7 @@ async function processJob(job: GenerationJob): Promise<void> {
     const outputUrl = await generateVideoWithRunway({
       promptText: input.prompt,
       durationSeconds: 'durationSeconds' in input ? input.durationSeconds : 5,
-      promptImage: input.assets[0],
+      promptMediaUrl: input.assets[0],
     })
     const done: GenerationJob = {
       ...processing,
