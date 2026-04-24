@@ -1,13 +1,16 @@
 import { TaskFailedError } from '@runwayml/sdk'
+import { env } from '../../config/env'
 import type { GenerateResponse } from '../../types/generation'
 import { sanitizeErrorMessage } from '../../utils/sanitize'
 import { createRunwayClient } from './client'
+import { normalizeRunwayImageModel, type RunwayImageModel } from './models'
 import { waitForRunwayTaskOutput } from './task'
 
-type RunwayImageInput = {
-  apiKey: string
+export type RunwayImageInput = {
+  apiKey?: string
   prompt: string
   referenceImages: Array<{ uri: string; tag?: string }>
+  model?: string
 }
 
 function formatErrorForResponse(error: unknown): { status: number; message: string; details?: string } {
@@ -31,29 +34,34 @@ function formatErrorForResponse(error: unknown): { status: number; message: stri
   }
 }
 
-export async function TextOrImageToImageWithGen4_image(input: RunwayImageInput): Promise<GenerateResponse> {
-  try {
-    const client = createRunwayClient(input.apiKey)
-    const model = 'gen4_image'
-    const createParams: Record<string, unknown> = {
-      model,
-      promptText: input.prompt,
-      ratio: '1536:672',
-    }
-    if (input.referenceImages.length > 0) {
-      createParams.referenceImages = input.referenceImages
-    }
+async function generateImageByModel(input: RunwayImageInput, model: RunwayImageModel): Promise<GenerateResponse> {
+  const client = createRunwayClient(input.apiKey)
+  const createParams: Record<string, unknown> = {
+    model,
+    promptText: input.prompt,
+    ratio: '1536:672',
+  }
+  if (input.referenceImages.length > 0) {
+    createParams.referenceImages = input.referenceImages
+  }
 
-    const createResponse = client.textToImage.create(createParams as any)
-    const outputUrl = await waitForRunwayTaskOutput(client, createResponse)
-    return {
-      ok: true,
-      provider: 'runway',
-      status: 200,
-      message: 'Runway image generation succeeded.',
-      details: outputUrl,
-      model,
-    }
+  const createResponse = client.textToImage.create(createParams as any)
+  const outputUrl = await waitForRunwayTaskOutput(client, createResponse)
+  return {
+    ok: true,
+    provider: 'runway',
+    status: 200,
+    message: 'Runway image generation succeeded.',
+    details: outputUrl,
+    model,
+  }
+}
+
+export async function generateImageWithRunway(input: RunwayImageInput): Promise<GenerateResponse> {
+  try {
+    const requestedModel = input.model || env.runwayModel
+    const model = normalizeRunwayImageModel(requestedModel)
+    return await generateImageByModel(input, model)
   } catch (error) {
     if (error instanceof TaskFailedError) {
       return {
@@ -74,10 +82,4 @@ export async function TextOrImageToImageWithGen4_image(input: RunwayImageInput):
       details: formatted.details,
     }
   }
-
-}
-
-export async function TextPlusImageToImageWithGen4_image_turbo(input: RunwayImageInput): Promise<GenerateResponse> {
- 
-  
 }
