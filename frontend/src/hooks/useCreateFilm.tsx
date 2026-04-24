@@ -38,6 +38,16 @@ type VideoOutputForm = {
   lipSync: boolean
 }
 
+type QuickVideoOutputForm = {
+  prompt: string
+  assets: string[]
+  durationSeconds?: number
+  style?: string
+  voiceProfile?: string
+  language?: SupportedLanguage
+  lipSync?: boolean
+}
+
 const MAX_ASSETS = 20
 
 export function useCreateFilm() {
@@ -120,6 +130,11 @@ export function useCreateFilm() {
       status: { kind: 'working', message: 'Creating a new film project...' },
     })
   }
+
+  useEffect(() => {
+    if (state.projectId) return
+    void ensureProjectId()
+  }, [state.projectId])
 
   async function saveStoryDraft() {
     if (!state.title.trim()) {
@@ -243,6 +258,36 @@ export function useCreateFilm() {
     }
   }
 
+  async function createVideoOutputFromAssets(input: QuickVideoOutputForm) {
+    if (!input.prompt.trim()) {
+      updateState({ status: { kind: 'error', message: 'Generation description is required.' } })
+      return
+    }
+    if (!input.assets.length) {
+      updateState({ status: { kind: 'error', message: 'Upload at least one asset first.' } })
+      return
+    }
+
+    const projectId = await ensureProjectId()
+    const payload = {
+      prompt: input.prompt,
+      durationSeconds: input.durationSeconds ?? 8,
+      style: input.style ?? 'cinematic',
+      voiceProfile: input.voiceProfile ?? 'neutral',
+      language: input.language ?? 'english',
+      lipSync: input.lipSync ?? false,
+      assets: input.assets,
+    }
+
+    const jobId = await runAction(
+      () => createVideoOutputJob(projectId, payload),
+      'Video generation job started. Polling status...',
+    )
+    if (jobId) {
+      updateState({ videoOutputJobId: jobId })
+    }
+  }
+
   useEffect(() => {
     const activeJob = state.videoOutputJobId || state.remixJobId
     if (!activeJob) return
@@ -293,6 +338,7 @@ export function useCreateFilm() {
     uploadAssets,
     createRemix,
     createVideoOutput,
+    createVideoOutputFromAssets,
   }
 }
 

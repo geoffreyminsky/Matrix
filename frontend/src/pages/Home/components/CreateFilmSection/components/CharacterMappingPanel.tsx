@@ -82,7 +82,8 @@ export function CharacterMappingPanel({ studio }: Props) {
         onClick={() => {
           void studio.saveCharacterMapping()
         }}
-        className="mt-4 rounded-lg border border-blue-500 px-4 py-2 text-sm text-blue-300"
+        className="mt-4 rounded-lg border border-blue-500 px-4 py-2 text-sm text-blue-300 disabled:cursor-not-allowed disabled:opacity-60"
+        disabled={!studio.state.characters.some((character) => character.assets.length > 0)}
       >
         Save Character Mapping
       </button>

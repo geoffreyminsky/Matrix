@@ -13,6 +13,16 @@ export function ExpressionMappingPanel({ studio }: Props) {
   const [dialogue, setDialogue] = useState('')
   const [assets, setAssets] = useState<string[]>([])
 
+  const expressionPayload = [
+    {
+      id: `expression_${Date.now()}`,
+      characterId,
+      title,
+      dialogue,
+      assets,
+    },
+  ]
+
   return (
     <ShellCard>
       <h3 className="inline-flex items-center gap-2 text-xl font-semibold text-white">
@@ -75,15 +85,7 @@ export function ExpressionMappingPanel({ studio }: Props) {
           type="button"
           onClick={() => {
             if (!characterId || !title) return
-            void studio.saveExpressionMapping([
-              {
-                id: `expression_${Date.now()}`,
-                characterId,
-                title,
-                dialogue,
-                assets,
-              },
-            ])
+            void studio.saveExpressionMapping(expressionPayload)
           }}
           className="inline-flex items-center gap-1 rounded-lg border border-blue-500 px-3 py-2 text-xs text-blue-300"
         >
@@ -94,15 +96,12 @@ export function ExpressionMappingPanel({ studio }: Props) {
           type="button"
           onClick={() => {
             if (!characterId || !title) return
-            void studio.saveExpressionMapping([
-              {
-                id: `expression_${Date.now()}`,
-                characterId,
-                title,
-                dialogue,
-                assets,
-              },
-            ])
+            void studio.saveExpressionMapping(expressionPayload)
+            void studio.createVideoOutputFromAssets({
+              prompt: `${title}. ${dialogue || 'Apply this expression in a cinematic shot.'}`,
+              assets,
+              lipSync: Boolean(dialogue.trim()),
+            })
           }}
           className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-blue-600 to-emerald-500 px-3 py-2 text-xs font-medium text-white"
         >

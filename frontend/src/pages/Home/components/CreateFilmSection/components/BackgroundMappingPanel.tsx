@@ -12,6 +12,15 @@ export function BackgroundMappingPanel({ studio }: Props) {
   const [includeCharacter, setIncludeCharacter] = useState(false)
   const [assets, setAssets] = useState<string[]>([])
 
+  const payload = [
+    {
+      id: `background_${Date.now()}`,
+      includeCharacter,
+      description,
+      assets,
+    },
+  ]
+
   return (
     <ShellCard>
       <h3 className="inline-flex items-center gap-2 text-xl font-semibold text-white">
@@ -48,34 +57,25 @@ export function BackgroundMappingPanel({ studio }: Props) {
         className="mt-4 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none"
       />
       <div className="mt-3 flex flex-wrap gap-2">
-        {/* <button
+        <button
           type="button"
           onClick={() => {
-            void studio.saveBackgroundMapping([
-              {
-                id: `background_${Date.now()}`,
-                includeCharacter,
-                description,
-                assets,
-              },
-            ])
+            void studio.saveBackgroundMapping(payload)
+            void studio.createVideoOutputFromAssets({
+              prompt: description || 'Generate a cinematic background sequence.',
+              assets,
+              lipSync: false,
+            })
           }}
           className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-blue-600 to-emerald-500 px-4 py-2 text-sm font-medium text-white"
         >
           <WandSparkles size={14} />
           Generate Video
-        </button> */}
+        </button>
         <button
           type="button"
           onClick={() => {
-            void studio.saveBackgroundMapping([
-              {
-                id: `background_${Date.now()}`,
-                includeCharacter,
-                description,
-                assets,
-              },
-            ])
+            void studio.saveBackgroundMapping(payload)
           }}
           className="inline-flex items-center gap-1 rounded-lg border border-blue-500 px-4 py-2 text-sm text-blue-300"
         >
