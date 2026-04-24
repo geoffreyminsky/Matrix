@@ -1,5 +1,6 @@
 import { env } from '../config/env'
 import { getJobById, listQueuedJobs, saveJob } from '../db/studio.repository'
+import { generateVideoWithRunway } from './runway'
 import type { GenerationJob } from '../types/studio'
 
 let workerStarted = false
