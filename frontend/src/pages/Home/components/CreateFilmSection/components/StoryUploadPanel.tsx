@@ -7,7 +7,9 @@ type Props = {
 }
 
 export function StoryUploadPanel({ studio }: Props) {
+  const titleLength = studio.state.title.trim().length
   const storyLength = studio.state.story.trim().length
+  const disableActions = !studio.isProjectReady
 
   return (
     <ShellCard>
@@ -17,6 +19,16 @@ export function StoryUploadPanel({ studio }: Props) {
       </h3>
       <p className="mt-2 text-sm text-slate-400">
         Paste your script and extract characters before generating scenes.
+      </p>
+      <input
+        type="text"
+        placeholder="Enter story title"
+        value={studio.state.title}
+        onChange={(event) => studio.updateTitle(event.target.value)}
+        className="mt-4 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 outline-none"
+      />
+      <p className={`mt-2 text-xs ${titleLength > 0 ? 'text-emerald-300' : 'text-amber-300'}`}>
+        Title is required
       </p>
       <textarea
         rows={7}
@@ -34,7 +46,8 @@ export function StoryUploadPanel({ studio }: Props) {
           onClick={() => {
             void studio.saveStoryDraft()
           }}
-          className="inline-flex items-center gap-1 rounded-lg border border-blue-500 px-3 py-2 text-xs text-blue-300 hover:bg-blue-500/20 cursor-pointer"
+          disabled={disableActions || titleLength === 0 || storyLength < 50}
+          className="inline-flex items-center gap-1 rounded-lg border border-blue-500 px-3 py-2 text-xs text-blue-300 hover:bg-blue-500/20 cursor-pointer disabled:cursor-not-allowed"
         >
           <Save size={12} />
           Save
@@ -44,7 +57,7 @@ export function StoryUploadPanel({ studio }: Props) {
           onClick={() => {
             void studio.extractCharactersAndScenes()
           }}
-          disabled={storyLength < 50}
+          disabled={disableActions || titleLength === 0 || storyLength < 50}
           className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-700/20 cursor-pointer disabled:cursor-not-allowed"
         >
           <UserRoundSearch size={12} />

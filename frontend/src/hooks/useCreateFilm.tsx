@@ -74,11 +74,6 @@ export function useCreateFilm() {
     return pending
   }
 
-  useEffect(() => {
-    if (state.projectId) return
-    void ensureProjectId()
-  }, [state.projectId])
-
   async function runAction<T>(work: () => Promise<T>, successMessage: string): Promise<T | null> {
     updateState({ status: { kind: 'working', message: 'Working...' } })
     try {
