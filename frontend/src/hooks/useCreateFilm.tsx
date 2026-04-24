@@ -131,10 +131,10 @@ export function useCreateFilm() {
     })
   }
 
-  useEffect(() => {
-    if (state.projectId) return
-    void ensureProjectId()
-  }, [state.projectId])
+  // useEffect(() => {
+  //   if (state.projectId) return
+  //   void ensureProjectId()
+  // }, [state.projectId])
 
   async function saveStoryDraft() {
     if (!state.title.trim()) {
