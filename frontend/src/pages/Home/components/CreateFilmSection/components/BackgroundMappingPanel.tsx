@@ -10,6 +10,7 @@ type Props = {
 export function BackgroundMappingPanel({ studio }: Props) {
   const [description, setDescription] = useState('')
   const [includeCharacter, setIncludeCharacter] = useState(false)
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [assets, setAssets] = useState<string[]>([])
 
   const payload = [
@@ -37,11 +38,7 @@ export function BackgroundMappingPanel({ studio }: Props) {
           type="file"
           multiple
           accept="image/*,video/*"
-          onChange={(event) => {
-            const selected = Array.from(event.target.files || [])
-            if (!selected.length) return
-            void studio.uploadAssets('backgrounds', selected, 1).then(setAssets)
-          }}
+          onChange={(event) => setSelectedFiles(Array.from(event.target.files || []))}
           className="mx-auto mt-3 block text-xs text-slate-400 file:mr-3 file:rounded-md file:border file:border-slate-700 file:bg-slate-900 file:px-2 file:py-1 file:text-slate-300"
         />
       </div>
@@ -60,12 +57,23 @@ export function BackgroundMappingPanel({ studio }: Props) {
         <button
           type="button"
           onClick={() => {
-            void studio.saveBackgroundMapping(payload)
-            void studio.createVideoOutputFromAssets({
-              prompt: description || 'Generate a cinematic background sequence.',
-              assets,
-              lipSync: false,
-            })
+            void (async () => {
+              const uploadedAssets = selectedFiles.length
+                ? await studio.uploadAssets('backgrounds', selectedFiles, 1)
+                : assets
+              setAssets(uploadedAssets)
+              void studio.saveBackgroundMapping([
+                {
+                  ...payload[0],
+                  assets: uploadedAssets,
+                },
+              ])
+              void studio.createVideoOutputFromAssets({
+                prompt: description || 'Generate a cinematic background sequence.',
+                assets: uploadedAssets,
+                lipSync: false,
+              })
+            })()
           }}
           className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-blue-600 to-emerald-500 px-4 py-2 text-sm font-medium text-white"
         >
@@ -75,7 +83,18 @@ export function BackgroundMappingPanel({ studio }: Props) {
         <button
           type="button"
           onClick={() => {
-            void studio.saveBackgroundMapping(payload)
+            void (async () => {
+              const uploadedAssets = selectedFiles.length
+                ? await studio.uploadAssets('backgrounds', selectedFiles, 1)
+                : assets
+              setAssets(uploadedAssets)
+              void studio.saveBackgroundMapping([
+                {
+                  ...payload[0],
+                  assets: uploadedAssets,
+                },
+              ])
+            })()
           }}
           className="inline-flex items-center gap-1 rounded-lg border border-blue-500 px-4 py-2 text-sm text-blue-300"
         >

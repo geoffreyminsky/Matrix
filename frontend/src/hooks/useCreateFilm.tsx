@@ -183,9 +183,9 @@ export function useCreateFilm() {
     updateState({ characters })
   }
 
-  async function saveCharacterMapping() {
+  async function saveCharacterMapping(charactersInput: FrontendCharacter[] = state.characters) {
     const projectId = await ensureProjectId()
-    const project = await runAction(() => mapCharacters(projectId, state.characters), 'Character mapping saved.')
+    const project = await runAction(() => mapCharacters(projectId, charactersInput), 'Character mapping saved.')
     if (project) setProjectFromApi(project)
   }
 

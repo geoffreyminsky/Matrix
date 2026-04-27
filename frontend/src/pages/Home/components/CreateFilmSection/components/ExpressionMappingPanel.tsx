@@ -11,6 +11,7 @@ export function ExpressionMappingPanel({ studio }: Props) {
   const [characterId, setCharacterId] = useState('')
   const [title, setTitle] = useState('')
   const [dialogue, setDialogue] = useState('')
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [assets, setAssets] = useState<string[]>([])
 
   const expressionPayload = [
@@ -65,11 +66,7 @@ export function ExpressionMappingPanel({ studio }: Props) {
           type="file"
           multiple
           accept="image/*,video/*"
-          onChange={(event) => {
-            const selected = Array.from(event.target.files || [])
-            if (!selected.length) return
-            void studio.uploadAssets('expressions', selected, 1).then(setAssets)
-          }}
+          onChange={(event) => setSelectedFiles(Array.from(event.target.files || []))}
           className="mx-auto mt-2 block text-xs text-slate-400 file:mr-3 file:rounded-md file:border file:border-slate-700 file:bg-slate-900 file:px-2 file:py-1 file:text-slate-300"
         />
       </div>
@@ -85,7 +82,18 @@ export function ExpressionMappingPanel({ studio }: Props) {
           type="button"
           onClick={() => {
             if (!characterId || !title) return
-            void studio.saveExpressionMapping(expressionPayload)
+            void (async () => {
+              const uploadedAssets = selectedFiles.length
+                ? await studio.uploadAssets('expressions', selectedFiles, 1)
+                : assets
+              setAssets(uploadedAssets)
+              void studio.saveExpressionMapping([
+                {
+                  ...expressionPayload[0],
+                  assets: uploadedAssets,
+                },
+              ])
+            })()
           }}
           className="inline-flex items-center gap-1 rounded-lg border border-blue-500 px-3 py-2 text-xs text-blue-300"
         >
@@ -96,12 +104,23 @@ export function ExpressionMappingPanel({ studio }: Props) {
           type="button"
           onClick={() => {
             if (!characterId || !title) return
-            void studio.saveExpressionMapping(expressionPayload)
-            void studio.createVideoOutputFromAssets({
-              prompt: `${title}. ${dialogue || 'Apply this expression in a cinematic shot.'}`,
-              assets,
-              lipSync: Boolean(dialogue.trim()),
-            })
+            void (async () => {
+              const uploadedAssets = selectedFiles.length
+                ? await studio.uploadAssets('expressions', selectedFiles, 1)
+                : assets
+              setAssets(uploadedAssets)
+              void studio.saveExpressionMapping([
+                {
+                  ...expressionPayload[0],
+                  assets: uploadedAssets,
+                },
+              ])
+              void studio.createVideoOutputFromAssets({
+                prompt: `${title}. ${dialogue || 'Apply this expression in a cinematic shot.'}`,
+                assets: uploadedAssets,
+                lipSync: Boolean(dialogue.trim()),
+              })
+            })()
           }}
           className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-blue-600 to-emerald-500 px-3 py-2 text-xs font-medium text-white"
         >

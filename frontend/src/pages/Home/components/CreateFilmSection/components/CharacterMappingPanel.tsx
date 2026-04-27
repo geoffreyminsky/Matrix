@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ShellCard } from '../../ShellCard'
 import type { CreateFilmStudioController } from '../../../../../hooks/useCreateFilm'
 
@@ -8,6 +9,8 @@ type Props = {
 }
 
 export function CharacterMappingPanel({ studio }: Props) {
+  const [selectedFilesByCharacter, setSelectedFilesByCharacter] = useState<Record<string, File[]>>({})
+
   if (studio.state.characters.length === 0) {
     return (
       <ShellCard>
@@ -66,10 +69,10 @@ export function CharacterMappingPanel({ studio }: Props) {
                   const fileList = event.target.files
                   if (!fileList?.length) return
                   const selected = Array.from(fileList)
-                  void studio.uploadAssets(`characters/${character.id}`, selected, 1).then((urls) => {
-                    const nextAssets = [...character.assets, ...urls].slice(0, 20)
-                    studio.updateCharacter(character.id, { assets: nextAssets })
-                  })
+                  setSelectedFilesByCharacter((current) => ({
+                    ...current,
+                    [character.id]: selected,
+                  }))
                 }}
                 className="block w-full text-xs text-slate-400 file:mr-3 file:rounded-md file:border file:border-slate-700 file:bg-slate-900 file:px-2 file:py-1 file:text-slate-300"
               />
@@ -80,10 +83,31 @@ export function CharacterMappingPanel({ studio }: Props) {
       <button
         type="button"
         onClick={() => {
-          void studio.saveCharacterMapping()
+          void (async () => {
+            const nextCharacters = await Promise.all(
+              studio.state.characters.map(async (character) => {
+                const selectedFiles = selectedFilesByCharacter[character.id] || []
+                if (!selectedFiles.length) return character
+                const urls = await studio.uploadAssets(`characters/${character.id}`, selectedFiles, 1)
+                return {
+                  ...character,
+                  assets: [...character.assets, ...urls].slice(0, 20),
+                }
+              }),
+            )
+
+            nextCharacters.forEach((character) => {
+              studio.updateCharacter(character.id, { assets: character.assets })
+            })
+            void studio.saveCharacterMapping(nextCharacters)
+          })()
         }}
         className="mt-4 rounded-lg border border-blue-500 px-4 py-2 text-sm text-blue-300 disabled:cursor-not-allowed disabled:opacity-60"
-        disabled={!studio.state.characters.some((character) => character.assets.length > 0)}
+        disabled={
+          !studio.state.characters.some(
+            (character) => character.assets.length > 0 || (selectedFilesByCharacter[character.id]?.length ?? 0) > 0,
+          )
+        }
       >
         Save Character Mapping
       </button>
