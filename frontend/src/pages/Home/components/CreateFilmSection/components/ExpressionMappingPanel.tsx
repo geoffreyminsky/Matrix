@@ -13,6 +13,7 @@ export function ExpressionMappingPanel({ studio }: Props) {
   const [dialogue, setDialogue] = useState('')
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [assets, setAssets] = useState<string[]>([])
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const expressionPayload = [
     {
@@ -23,6 +24,14 @@ export function ExpressionMappingPanel({ studio }: Props) {
       assets,
     },
   ]
+
+  async function resolveAssets() {
+    if (!selectedFiles.length) return assets
+    const uploadedAssets = await studio.uploadAssets('expressions', selectedFiles, 1)
+    setAssets(uploadedAssets)
+    setSelectedFiles([])
+    return uploadedAssets
+  }
 
   return (
     <ShellCard>
@@ -81,21 +90,26 @@ export function ExpressionMappingPanel({ studio }: Props) {
         <button
           type="button"
           onClick={() => {
-            if (!characterId || !title) return
+            if (!characterId || !title || isSubmitting) return
             void (async () => {
-              const uploadedAssets = selectedFiles.length
-                ? await studio.uploadAssets('expressions', selectedFiles, 1)
-                : assets
-              setAssets(uploadedAssets)
-              void studio.saveExpressionMapping([
-                {
-                  ...expressionPayload[0],
-                  assets: uploadedAssets,
-                },
-              ])
+              setIsSubmitting(true)
+              try {
+                const uploadedAssets = await resolveAssets()
+                await studio.saveExpressionMapping([
+                  {
+                    ...expressionPayload[0],
+                    assets: uploadedAssets,
+                  },
+                ])
+              } catch {
+                // Errors are handled in studio state/status.
+              } finally {
+                setIsSubmitting(false)
+              }
             })()
           }}
           className="inline-flex items-center gap-1 rounded-lg border border-blue-500 px-3 py-2 text-xs text-blue-300"
+          disabled={!characterId || !title || isSubmitting}
         >
           <Save size={12} />
           Save Settings
@@ -103,26 +117,31 @@ export function ExpressionMappingPanel({ studio }: Props) {
         <button
           type="button"
           onClick={() => {
-            if (!characterId || !title) return
+            if (!characterId || !title || isSubmitting) return
             void (async () => {
-              const uploadedAssets = selectedFiles.length
-                ? await studio.uploadAssets('expressions', selectedFiles, 1)
-                : assets
-              setAssets(uploadedAssets)
-              void studio.saveExpressionMapping([
-                {
-                  ...expressionPayload[0],
+              setIsSubmitting(true)
+              try {
+                const uploadedAssets = await resolveAssets()
+                await studio.saveExpressionMapping([
+                  {
+                    ...expressionPayload[0],
+                    assets: uploadedAssets,
+                  },
+                ])
+                await studio.createVideoOutputFromAssets({
+                  prompt: `${title}. ${dialogue || 'Apply this expression in a cinematic shot.'}`,
                   assets: uploadedAssets,
-                },
-              ])
-              void studio.createVideoOutputFromAssets({
-                prompt: `${title}. ${dialogue || 'Apply this expression in a cinematic shot.'}`,
-                assets: uploadedAssets,
-                lipSync: Boolean(dialogue.trim()),
-              })
+                  lipSync: Boolean(dialogue.trim()),
+                })
+              } catch {
+                // Errors are handled in studio state/status.
+              } finally {
+                setIsSubmitting(false)
+              }
             })()
           }}
           className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-blue-600 to-emerald-500 px-3 py-2 text-xs font-medium text-white"
+          disabled={!characterId || !title || isSubmitting}
         >
           <WandSparkles size={12} />
           Generate Video
