@@ -57,7 +57,7 @@ export function CreateFilmSection() {
         {state.activeTab === 'remix' && <RemixVideosPanel studio={studio} />}
         {state.activeTab === 'output' && <VideoOutputPanel studio={studio} />}
       </div>
-      <CreateFilmFooterBar status={state.status.message} tone={state.status.kind} />
+      <CreateFilmFooterBar status={state.status.message} outputUrl={state.status.outputUrl} tone={state.status.kind} />
     </section>
   )
 }

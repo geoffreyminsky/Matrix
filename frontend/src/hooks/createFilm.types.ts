@@ -52,5 +52,6 @@ export type FrontendProject = {
 export type CreateFilmApiStatus = {
   kind: 'idle' | 'working' | 'success' | 'error'
   message: string
+  outputUrl?: string
 }
 

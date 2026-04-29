@@ -85,16 +85,17 @@ export function useCreateFilm() {
   }
 
   async function runAction<T>(work: () => Promise<T>, successMessage: string): Promise<T | null> {
-    updateState({ status: { kind: 'working', message: 'Working...' } })
+    updateState({ status: { kind: 'working', message: 'Working...', outputUrl: undefined } })
     try {
       const result = await work()
-      updateState({ status: { kind: 'success', message: successMessage } })
+      updateState({ status: { kind: 'success', message: successMessage, outputUrl: undefined } })
       return result
     } catch (error) {
       updateState({
         status: {
           kind: 'error',
           message: error instanceof Error ? error.message : 'Unexpected request error.',
+          outputUrl: undefined,
         },
       })
       return null
@@ -139,13 +140,13 @@ export function useCreateFilm() {
   async function saveStoryDraft() {
     if (!state.title.trim()) {
       updateState({
-        status: { kind: 'error', message: 'Please enter a story title first.' },
+        status: { kind: 'error', message: 'Please enter a story title first.', outputUrl: undefined },
       })
       return
     }
     if (state.story.trim().length < 50) {
       updateState({
-        status: { kind: 'error', message: 'Story must be at least 50 characters.' },
+        status: { kind: 'error', message: 'Story must be at least 50 characters.', outputUrl: undefined },
       })
       return
     }
@@ -157,13 +158,13 @@ export function useCreateFilm() {
   async function extractCharactersAndScenes() {
     if (!state.title.trim()) {
       updateState({
-        status: { kind: 'error', message: 'Please enter a story title first.' },
+        status: { kind: 'error', message: 'Please enter a story title first.', outputUrl: undefined },
       })
       return
     }
     if (state.story.trim().length < 50) {
       updateState({
-        status: { kind: 'error', message: 'Story must be at least 50 characters.' },
+        status: { kind: 'error', message: 'Story must be at least 50 characters.', outputUrl: undefined },
       })
       return
     }
@@ -260,11 +261,15 @@ export function useCreateFilm() {
 
   async function createVideoOutputFromAssets(input: QuickVideoOutputForm) {
     if (!input.prompt.trim()) {
-      updateState({ status: { kind: 'error', message: 'Generation description is required.' } })
+      updateState({
+        status: { kind: 'error', message: 'Generation description is required.', outputUrl: undefined },
+      })
       return
     }
     if (!input.assets.length) {
-      updateState({ status: { kind: 'error', message: 'Upload at least one asset first.' } })
+      updateState({
+        status: { kind: 'error', message: 'Upload at least one asset first.', outputUrl: undefined },
+      })
       return
     }
 
@@ -299,22 +304,23 @@ export function useCreateFilm() {
             updateState({
               status: {
                 kind: 'success',
-                message: `Job completed${job.outputUrl ? `: ${job.outputUrl}` : '.'}`,
+                message: 'Job completed.',
+                outputUrl: job.outputUrl || undefined,
               },
             })
           } else if (job.status === 'failed') {
             updateState({
-              status: { kind: 'error', message: job.error || 'Job failed.' },
+              status: { kind: 'error', message: job.error || 'Job failed.', outputUrl: undefined },
             })
           } else {
             updateState({
-              status: { kind: 'working', message: `Job status: ${job.status}` },
+              status: { kind: 'working', message: `Job status: ${job.status}`, outputUrl: undefined },
             })
           }
         })
         .catch(() => {
           updateState({
-            status: { kind: 'error', message: 'Unable to poll job status.' },
+            status: { kind: 'error', message: 'Unable to poll job status.', outputUrl: undefined },
           })
         })
     }, 3000)
