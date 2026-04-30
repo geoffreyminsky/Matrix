@@ -11,5 +11,15 @@ export {
   isValidReferenceImageTag,
   type TextOrImgToImageGen4TurboInput,
 } from './textorimgtoimg'
-export { generateAudioWithRunway, type RunwayAudioInput } from './audio'
+export {
+  controlCharacterPerformance,
+  isValidCharacterPerformanceImageUri,
+  isValidCharacterPerformanceVideoUri,
+  CHARACTER_PERFORMANCE_RATIOS,
+  type ControlCharacterPerformanceInput,
+  type CharacterPerformanceRatio,
+  type CharacterPerformanceCharacter,
+  type CharacterPerformanceReference,
+} from './controlcharacter'
+export { generateAudioWithRunway, type RunwayAudioInput } from './soundeffects'
 
