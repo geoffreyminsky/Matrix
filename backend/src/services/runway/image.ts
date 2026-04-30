@@ -1,10 +1,7 @@
 import { TaskFailedError } from '@runwayml/sdk'
 import { env } from '../../config/env'
 import type { GenerateResponse } from '../../types/generation'
-import { sanitizeErrorMessage } from '../../utils/sanitize'
 import { createRunwayClient } from './client'
-import { normalizeRunwayImageModel, type RunwayImageModel } from './models'
-import { waitForRunwayTaskOutput } from './task'
 import { TextToImageCreateParams } from '@runwayml/sdk/resources/text-to-image'
 
 export type RunwayImageInput = {
@@ -54,6 +51,8 @@ export async function TextOrImageToImageWithGen4image(
   prompt: string,
   referenceImages: Array<{ uri: string; tag?: string }>,
   ratio: TextToImageCreateParams['ratio'],
+  seed?: number,
+  contentModeration?: { publicFigureThreshold?: 'auto' | 'low' }
 ): Promise<GenerateResponse> {
   try {
     const createParams: any = {
@@ -63,6 +62,12 @@ export async function TextOrImageToImageWithGen4image(
     }
     if (referenceImages.length > 0) {
       createParams.referenceImages = referenceImages
+    }
+    if (typeof seed === 'number') {
+      createParams.seed = seed
+    }
+    if (contentModeration) {
+      createParams.contentModeration = contentModeration
     }
     const client = createRunwayClient()
     const task = await client.textToImage.create(createParams as any).waitForTaskOutput()
