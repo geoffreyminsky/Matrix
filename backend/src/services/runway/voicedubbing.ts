@@ -1,6 +1,7 @@
 import type { VoiceDubbingCreateParams } from '@runwayml/sdk/resources/voice-dubbing'
 import type { GenerateResponse } from '../../types/generation'
 import { createRunwayClient } from './client'
+import { summarizeRunwayTaskOutput } from './task'
 import { isValidSpeechToSpeechAudioUri } from './speechtospeech'
 
 export type VoiceDubbingTargetLang = VoiceDubbingCreateParams['targetLang']
@@ -111,14 +112,15 @@ export async function voiceDubbing(input: VoiceDubbingInput): Promise<GenerateRe
     const createParams = validate(input)
     const client = createRunwayClient()
     const task = await client.voiceDubbing.create(createParams).waitForTaskOutput()
-    const output = Array.isArray(task?.output) ? task.output : []
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
 
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway voice dubbing succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'eleven_voice_dubbing',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,

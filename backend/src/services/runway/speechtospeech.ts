@@ -1,6 +1,7 @@
 import type { SpeechToSpeechCreateParams } from '@runwayml/sdk/resources/speech-to-speech'
 import type { GenerateResponse } from '../../types/generation'
 import { createRunwayClient } from './client'
+import { summarizeRunwayTaskOutput } from './task'
 
 export type RunwayStsPresetVoiceId = SpeechToSpeechCreateParams.Voice['presetId']
 
@@ -168,14 +169,15 @@ export async function speechToSpeech(input: SpeechToSpeechInput): Promise<Genera
     const createParams = validate(input)
     const client = createRunwayClient()
     const task = await client.speechToSpeech.create(createParams).waitForTaskOutput()
-    const output = Array.isArray(task?.output) ? task.output : []
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
 
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway speech-to-speech conversion succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'eleven_multilingual_sts_v2',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,

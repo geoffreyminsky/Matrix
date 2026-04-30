@@ -1,6 +1,7 @@
 import type { VoiceIsolationCreateParams } from '@runwayml/sdk/resources/voice-isolation'
 import type { GenerateResponse } from '../../types/generation'
 import { createRunwayClient } from './client'
+import { summarizeRunwayTaskOutput } from './task'
 import { isValidSpeechToSpeechAudioUri } from './speechtospeech'
 
 /** Runway requires source audio duration in this range (seconds); cannot be checked from `audioUri` alone. */
@@ -50,14 +51,15 @@ export async function voiceIsolation(input: VoiceIsolationInput): Promise<Genera
     const createParams = validate(input)
     const client = createRunwayClient()
     const task = await client.voiceIsolation.create(createParams).waitForTaskOutput()
-    const output = Array.isArray(task?.output) ? task.output : []
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
 
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway voice isolation succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'eleven_voice_isolation',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,

@@ -1,6 +1,7 @@
 import type { SoundEffectCreateParams } from '@runwayml/sdk/resources/sound-effect'
 import type { GenerateResponse } from '../../types/generation'
 import { createRunwayClient } from './client'
+import { summarizeRunwayTaskOutput } from './task'
 
 export type GenerateSoundEffectInput = {
   /** Must be `eleven_text_to_sound_v2` when provided. */
@@ -58,14 +59,15 @@ export async function generateSoundEffect(input: GenerateSoundEffectInput): Prom
     const createParams = validate(input)
     const client = createRunwayClient()
     const task = await client.soundEffect.create(createParams).waitForTaskOutput()
-    const output = Array.isArray(task?.output) ? task.output : []
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
 
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway sound effect generation succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'eleven_text_to_sound_v2',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,

@@ -12,6 +12,8 @@ export type GenerateResponse = {
   status: number
   message: string
   details?: string
+  /** First HTTP(S) / usable media URL extracted from task output, when present. */
+  outputUrl?: string
   model?: string
   taskId?: string
   taskStatus?: string

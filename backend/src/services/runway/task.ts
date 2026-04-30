@@ -20,6 +20,23 @@ export function extractFirstOutputUrl(task: any): string {
   return ''
 }
 
+/** Normalizes Runway task `output` for responses (`output.join` breaks on object entries). */
+export function summarizeRunwayTaskOutput(task: any): { outputUrl: string; details: string } {
+  const outputUrl = extractFirstOutputUrl(task)
+  const output = Array.isArray(task?.output) ? task.output : []
+  const lines: string[] = []
+  for (const item of output) {
+    if (typeof item === 'string' && item.trim()) lines.push(item.trim())
+    else if (item && typeof item === 'object') {
+      const u = (item as any).url ?? (item as any).uri
+      if (typeof u === 'string' && u.trim()) lines.push(u.trim())
+    }
+  }
+  const joined = lines.join('\n')
+  const details = outputUrl || joined || (output.length > 0 ? JSON.stringify(output) : '')
+  return { outputUrl, details }
+}
+
 export async function waitForRunwayTaskOutput(client: any, createResponse: any): Promise<string> {
   if (typeof createResponse?.waitForTaskOutput === 'function') {
     const task = await createResponse.waitForTaskOutput()

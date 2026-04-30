@@ -1,6 +1,7 @@
 import type { TextToVideoCreateParams } from '@runwayml/sdk/resources/text-to-video'
 import type { GenerateResponse } from '../../types/generation'
 import { createRunwayClient } from './client'
+import { summarizeRunwayTaskOutput } from './task'
 
 type Gen45TextToVideoParams = Extract<TextToVideoCreateParams, { model: 'gen4.5' }>
 type Gen45TextToVideoRatio = Gen45TextToVideoParams['ratio']
@@ -53,14 +54,15 @@ export async function textToVideoWithGen45(input: TextToVideoGen45Input): Promis
 
     const client = createRunwayClient()
     const task = await client.textToVideo.create(createParams).waitForTaskOutput()
-    const output = Array.isArray(task?.output) ? task.output : []
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
 
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway text-to-video (gen4.5) generation succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'gen4.5',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,
@@ -127,13 +129,14 @@ export async function textToVideoWithVeo3(input: TextToVideoVeo3Input): Promise<
     }
     const client = createRunwayClient()
     const task = await client.textToVideo.create(createParams).waitForTaskOutput()
-    const output = Array.isArray(task?.output) ? task.output : []
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway text-to-video (veo3) generation succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'veo3',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,
@@ -207,13 +210,14 @@ export async function textToVideoWithVeo31Fast(
     }
     const client = createRunwayClient()
     const task = await client.textToVideo.create(createParams).waitForTaskOutput()
-    const output = Array.isArray(task?.output) ? task.output : []
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway text-to-video (veo3.1_fast) generation succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'veo3.1_fast',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,

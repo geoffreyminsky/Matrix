@@ -1,6 +1,7 @@
 import type { TextToSpeechCreateParams } from '@runwayml/sdk/resources/text-to-speech'
 import type { GenerateResponse } from '../../types/generation'
 import { createRunwayClient } from './client'
+import { summarizeRunwayTaskOutput } from './task'
 import { isValidStsPresetVoiceId } from './speechtospeech'
 
 /** Same preset IDs as STS; aligned with `eleven_multilingual_v2` Runway preset voices. */
@@ -51,14 +52,15 @@ export async function textToSpeech(input: TextToSpeechElevenInput): Promise<Gene
     const createParams = validate(input)
     const client = createRunwayClient()
     const task = await client.textToSpeech.create(createParams).waitForTaskOutput()
-    const output = Array.isArray(task?.output) ? task.output : []
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
 
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway text-to-speech generation succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'eleven_multilingual_v2',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,

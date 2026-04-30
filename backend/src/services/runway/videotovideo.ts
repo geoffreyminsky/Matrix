@@ -1,5 +1,6 @@
 import type { GenerateResponse } from '../../types/generation'
 import { createRunwayClient } from './client'
+import { summarizeRunwayTaskOutput } from './task'
 
 type PublicFigureThreshold = 'auto' | 'low'
 type DeprecatedVideoRatio = '1280:720' | '720:1280' | '1104:832' | '960:960' | '832:1104' | '1584:672' | '848:480' | '640:480'
@@ -125,14 +126,15 @@ export async function videoToVideoWithGen4Aleph(input: VideoToVideoGen4AlephInpu
 
     const client = createRunwayClient()
     const task = await client.videoToVideo.create(createParams).waitForTaskOutput()
-    const output = Array.isArray(task?.output) ? task.output : []
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
 
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway video-to-video (gen4_aleph) generation succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'gen4_aleph',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,

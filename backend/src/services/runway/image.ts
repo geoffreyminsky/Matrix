@@ -1,7 +1,6 @@
-import { TaskFailedError } from '@runwayml/sdk'
-import { env } from '../../config/env'
 import type { GenerateResponse } from '../../types/generation'
 import { createRunwayClient } from './client'
+import { summarizeRunwayTaskOutput } from './task'
 import { TextToImageCreateParams } from '@runwayml/sdk/resources/text-to-image'
 
 export type RunwayImageInput = {
@@ -71,13 +70,14 @@ export async function TextOrImageToImageWithGen4image(
     }
     const client = createRunwayClient()
     const task = await client.textToImage.create(createParams as any).waitForTaskOutput()
-    const output = Array.isArray(task?.output) ? task.output : []
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway image generation succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'gen4_image',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,
@@ -130,14 +130,15 @@ export async function TextPlusImageToImageWithGen4imageTurbo(
 
     const client = createRunwayClient()
     const task = await client.textToImage.create(createParams as any).waitForTaskOutput()
-    const output = Array.isArray(task?.output) ? task.output : []
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
 
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway image (gen4_image_turbo) generation succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'gen4_image_turbo',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,

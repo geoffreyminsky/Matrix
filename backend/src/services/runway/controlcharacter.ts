@@ -1,6 +1,7 @@
 import type { CharacterPerformanceCreateParams } from '@runwayml/sdk/resources/character-performance'
 import type { GenerateResponse } from '../../types/generation'
 import { createRunwayClient } from './client'
+import { summarizeRunwayTaskOutput } from './task'
 
 /** Output `ratio` options for `act_two` character performance (SDK-aligned). */
 export const CHARACTER_PERFORMANCE_RATIOS = [
@@ -172,14 +173,15 @@ export async function controlCharacterPerformance(
     const createParams = validateInput(input)
     const client = createRunwayClient()
     const task = await client.characterPerformance.create(createParams).waitForTaskOutput()
-    const output = Array.isArray(task?.output) ? task.output : []
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
 
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway character performance (act_two) succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'act_two',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,

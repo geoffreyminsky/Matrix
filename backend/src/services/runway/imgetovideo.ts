@@ -1,6 +1,7 @@
 import { TextToVideoCreateParams } from '@runwayml/sdk/resources/text-to-video'
 import { GenerateResponse } from '../../types/generation'
 import { createRunwayClient } from './client'
+import { summarizeRunwayTaskOutput } from './task'
 import { textToVideoWithGen45 } from './texttovideo'
 
 export type RunwayVideoInput = {
@@ -10,14 +11,19 @@ export type RunwayVideoInput = {
   model?: string
 }
 
-function readFirstOutputUrl(details: string | undefined): string {
-  if (!details) return ''
-  return (
-    details
-      .split('\n')
-      .map((line) => line.trim())
-      .find((line) => line.startsWith('http://') || line.startsWith('https://')) || ''
-  )
+function resolveOutputUrl(response: GenerateResponse): string {
+  const direct = (response.outputUrl || '').trim()
+  if (direct) return direct
+  const fromDetails = (response.details || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .find(
+      (line) =>
+        line.startsWith('http://') ||
+        line.startsWith('https://') ||
+        line.startsWith('runway://'),
+    )
+  return fromDetails || ''
 }
 
 export async function generateVideoWithRunway(input: RunwayVideoInput): Promise<string> {
@@ -39,7 +45,7 @@ export async function generateVideoWithRunway(input: RunwayVideoInput): Promise<
     if (!response.ok) {
       throw new Error(response.message || 'Runway image-to-video generation failed.')
     }
-    const outputUrl = readFirstOutputUrl(response.details)
+    const outputUrl = resolveOutputUrl(response)
     if (!outputUrl) {
       throw new Error('Runway image-to-video completed without output URL.')
     }
@@ -54,7 +60,7 @@ export async function generateVideoWithRunway(input: RunwayVideoInput): Promise<
   if (!response.ok) {
     throw new Error(response.message || 'Runway text-to-video generation failed.')
   }
-  const outputUrl = readFirstOutputUrl(response.details)
+  const outputUrl = resolveOutputUrl(response)
   if (!outputUrl) {
     throw new Error('Runway text-to-video completed without output URL.')
   }
@@ -167,14 +173,15 @@ export async function imageToVideoWithGen45(
 
     const client = createRunwayClient();
     const task = await client.imageToVideo.create(createParams).waitForTaskOutput();
-    const output = Array.isArray(task?.output) ? task.output : [];
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
 
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway video (gen4.5) generation succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'gen4.5',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,
@@ -264,14 +271,15 @@ export async function imageToVideoWithGen4Turbo(
 
     const client = createRunwayClient();
     const task = await client.imageToVideo.create(createParams).waitForTaskOutput();
-    const output = Array.isArray(task?.output) ? task.output : [];
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
 
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway video (gen4_turbo) generation succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'gen4_turbo',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,
@@ -325,14 +333,15 @@ export async function imageToVideoWithVeo3(
 
     const client = createRunwayClient();
     const task = await client.imageToVideo.create(createParams).waitForTaskOutput();
-    const output = Array.isArray(task?.output) ? task.output : [];
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
 
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway video (veo3) generation succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'veo3',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,
@@ -418,14 +427,15 @@ export async function imageToVideoWithVeo3_1Fast(
 
     const client = createRunwayClient();
     const task = await client.imageToVideo.create(createParams).waitForTaskOutput();
-    const output = Array.isArray(task?.output) ? task.output : [];
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
 
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway video (veo3.1_fast) generation succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'veo3.1_fast',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,

@@ -1,6 +1,7 @@
 import type { TextToImageCreateParams } from '@runwayml/sdk/resources/text-to-image'
 import type { GenerateResponse } from '../../types/generation'
 import { createRunwayClient } from './client'
+import { summarizeRunwayTaskOutput } from './task'
 import { TextPlusImageToImageWithGen4imageTurbo } from './image'
 
 /** Accepted `ratio` values for `gen4_image` text/image-to-image. */
@@ -168,14 +169,15 @@ export async function textOrImgToImage(input: TextOrImgToImageInput): Promise<Ge
 
     const client = createRunwayClient()
     const task = await client.textToImage.create(createParams).waitForTaskOutput()
-    const output = Array.isArray(task?.output) ? task.output : []
+    const { outputUrl, details } = summarizeRunwayTaskOutput(task)
 
     return {
       ok: true,
       provider: 'runway',
       status: 200,
       message: 'Runway image (gen4_image) generation succeeded.',
-      details: output.length > 0 ? output.join('\n') : '',
+      details: details || undefined,
+      outputUrl: outputUrl || undefined,
       model: 'gen4_image',
       taskId: (task as any)?.id,
       taskStatus: (task as any)?.status,

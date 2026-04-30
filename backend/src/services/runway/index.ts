@@ -1,6 +1,15 @@
 export { createRunwayClient } from './client'
 export { detectRemoteMediaKind, type MediaKind } from './mediaType'
-export { RUNWAY_IMAGE_MODELS, RUNWAY_VIDEO_MODELS } from './models'
+export {
+  TextOrImageToImageWithGen4image,
+  TextPlusImageToImageWithGen4imageTurbo,
+  type RunwayImageInput,
+} from './image'
+export {
+  extractFirstOutputUrl,
+  summarizeRunwayTaskOutput,
+  waitForRunwayTaskOutput,
+} from './task'
 export { generateVideoWithRunway, type RunwayVideoInput } from './imgetovideo'
 export { textToVideoWithGen45, type TextToVideoGen45Input } from './texttovideo'
 export { videoToVideoWithGen4Aleph, type VideoToVideoGen4AlephInput } from './videotovideo'
