@@ -10,16 +10,14 @@ export type RunwayVideoInput = {
   model?: string
 }
 
-function clampDuration(seconds: number): number {
-  return Math.max(5, Math.min(10, Math.round(seconds || 5)))
-}
-
 function readFirstOutputUrl(details: string | undefined): string {
   if (!details) return ''
-  return details
-    .split('\n')
-    .map((line) => line.trim())
-    .find((line) => line.startsWith('http://') || line.startsWith('https://')) || ''
+  return (
+    details
+      .split('\n')
+      .map((line) => line.trim())
+      .find((line) => line.startsWith('http://') || line.startsWith('https://')) || ''
+  )
 }
 
 export async function generateVideoWithRunway(input: RunwayVideoInput): Promise<string> {
@@ -72,30 +70,92 @@ export async function imageToVideoWithGen45(
   contentModeration?: { publicFigureThreshold?: 'auto' | 'low' }
 ): Promise<GenerateResponse> {
   try {
-    // Validate prompt
-    if (typeof prompt !== 'string' || prompt.length < 1 || prompt.length > 1000) {
-      throw new Error('Prompt must be a non-empty string up to 1000 characters.');
+    // Validate promptText
+    if (
+      typeof prompt !== 'string' ||
+      prompt.length < 1 ||
+      prompt.length > 1000
+    ) {
+      throw new Error('promptText must be a non-empty string up to 1000 characters.');
     }
-    // Validate referenceImages array shape
-    if (!Array.isArray(referenceImages) || referenceImages.length !== 1 || !referenceImages[0]?.uri) {
-      throw new Error('referenceImages must be an array with exactly 1 item containing a "uri" field.');
-    }
-    // Validate duration
-    const clampedDuration = Math.max(2, Math.min(10, Math.round(duration || 5)));
 
-    // Required: promptText, promptImage, ratio, duration
+    // Validate referenceImages (must be array with exactly 1 item with a valid uri)
+    if (
+      !Array.isArray(referenceImages) ||
+      referenceImages.length !== 1 ||
+      !referenceImages[0] ||
+      typeof referenceImages[0].uri !== 'string'
+    ) {
+      throw new Error('referenceImages must be an array with exactly 1 item containing a uri field.');
+    }
+
+    // Validate referenceImages[0].uri (Accepts https, runway, or data uri, with proper length)
+    const uri = referenceImages[0].uri;
+    if (
+      !(
+        (
+          // HTTPS
+          (uri.startsWith('https://') && uri.length >= 13 && uri.length <= 2048) ||
+          // runway://
+          (uri.startsWith('runway://') && uri.length >= 13 && uri.length <= 5000) ||
+          // data:image/
+          (uri.startsWith('data:image/') && uri.length >= 13 && uri.length <= 5242880)
+        )
+      )
+    ) {
+      throw new Error(
+        'referenceImages[0].uri must be a valid HTTPS URL (13-2048 chars), runway URI (13-5000 chars), or data:image URI (13-5242880 chars).'
+      );
+    }
+
+    // Validate ratio
+    const allowedRatios = [
+      "1280:720", "720:1280", "1104:832", "960:960", "832:1104", "1584:672"
+    ];
+    if (!allowedRatios.includes(ratio as string)) {
+      throw new Error(`ratio must be one of: ${allowedRatios.join(', ')}.`);
+    }
+
+    // Validate duration (must be 2..10, integer)
+    if (
+      typeof duration !== 'number' ||
+      !Number.isInteger(duration) ||
+      duration < 2 ||
+      duration > 10
+    ) {
+      throw new Error('duration must be an integer between 2 and 10.');
+    }
+
+    // Validate seed, if present
+    if (
+      typeof seed === 'number' &&
+      (!Number.isInteger(seed) || seed < 0 || seed > 4294967295)
+    ) {
+      throw new Error('seed must be an integer between 0 and 4294967295.');
+    }
+
+    // Validate contentModeration.publicFigureThreshold if present
+    if (
+      contentModeration &&
+      contentModeration.publicFigureThreshold !== undefined &&
+      contentModeration.publicFigureThreshold !== "auto" &&
+      contentModeration.publicFigureThreshold !== "low"
+    ) {
+      throw new Error('contentModeration.publicFigureThreshold must be "auto" or "low".');
+    }
+
+    // Build params
     const createParams: any = {
       model: 'gen4.5',
       promptText: prompt,
-      // As per model docs, accepts string (uri) or PromptImages[] object. We'll use object style for maximum info.
       promptImage: [
         {
-          uri: referenceImages[0].uri,
+          uri,
           position: 'first',
         }
       ],
       ratio,
-      duration: clampedDuration,
+      duration,
     };
 
     if (typeof seed === 'number') {
