@@ -22,4 +22,19 @@ export {
   type CharacterPerformanceReference,
 } from './controlcharacter'
 export { generateAudioWithRunway, type RunwayAudioInput } from './soundeffects'
+export {
+  speechToSpeech,
+  isValidSpeechToSpeechAudioUri,
+  isValidSpeechToSpeechVideoUri,
+  isValidStsPresetVoiceId,
+  RUNWAY_STS_PRESET_VOICE_IDS,
+  type SpeechToSpeechInput,
+  type SpeechToSpeechMediaInput,
+  type RunwayStsPresetVoiceId,
+} from './speechtospeech'
+export {
+  textToSpeech,
+  type TextToSpeechElevenInput,
+  type RunwayTtsPresetVoiceId,
+} from './texttospeech'
 
