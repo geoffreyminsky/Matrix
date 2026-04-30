@@ -35,6 +35,8 @@ export {
 export {
   textToSpeech,
   type TextToSpeechElevenInput,
+  type RunwayTtsPresetVoiceId,
+} from './texttospeech'
 export {
   voiceDubbing,
   isValidVoiceDubbingAudioUri,
@@ -43,4 +45,9 @@ export {
   type VoiceDubbingInput,
   type VoiceDubbingTargetLang,
 } from './voicedubbing'
-
+export {
+  voiceIsolation,
+  isValidVoiceIsolationAudioUri,
+  VOICE_ISOLATION_AUDIO_DURATION_BOUNDS,
+  type VoiceIsolationInput,
+} from './voiceisolation'
