@@ -49,25 +49,37 @@ export async function TextOrImageToImageWithGen4image(
   referenceImages: Array<{ uri: string; tag?: string }>,
   ratio: TextToImageCreateParams['ratio'],
 ): Promise<GenerateResponse> {
-  const createParams: any = {
-    model: 'gen4_image' as const,
-    promptText: prompt,
-    ratio,
-  }
-  if (referenceImages.length > 0) {
-    createParams.referenceImages = referenceImages
-  }
-  const client = createRunwayClient()
-  const task = await client.textToImage.create(createParams as any).waitForTaskOutput()
-  const output = Array.isArray(task?.output) ? task.output : []
-  return {
-    ok: true,
-    provider: 'runway',
-    status: 200,
-    message: 'Runway image generation succeeded.',
-    details: output.length > 0 ? output.join('\n') : '',
-    model: 'gen4_image',
-    taskId: (task as any)?.id,
-    taskStatus: (task as any)?.status,
+  try {
+    const createParams: any = {
+      model: 'gen4_image' as const,
+      promptText: prompt,
+      ratio,
+    }
+    if (referenceImages.length > 0) {
+      createParams.referenceImages = referenceImages
+    }
+    const client = createRunwayClient()
+    const task = await client.textToImage.create(createParams as any).waitForTaskOutput()
+    const output = Array.isArray(task?.output) ? task.output : []
+    return {
+      ok: true,
+      provider: 'runway',
+      status: 200,
+      message: 'Runway image generation succeeded.',
+      details: output.length > 0 ? output.join('\n') : '',
+      model: 'gen4_image',
+      taskId: (task as any)?.id,
+      taskStatus: (task as any)?.status,
+    }
+  } catch (error) {
+    const formatted = formatErrorForResponse(error)
+    return {
+      ok: false,
+      provider: 'runway',
+      status: formatted.status,
+      message: formatted.message,
+      details: formatted.details,
+      model: 'gen4_image',
+    }
   }
 }
