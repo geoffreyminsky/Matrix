@@ -1,10 +1,7 @@
 import { TextToVideoCreateParams } from '@runwayml/sdk/resources/text-to-video'
-import { env } from '../../config/env'
 import { GenerateResponse } from '../../types/generation'
 import { createRunwayClient } from './client'
-import { detectRemoteMediaKind } from './mediaType'
-import { normalizeRunwayVideoModel, type RunwayVideoModel } from './models'
-import { waitForRunwayTaskOutput } from './task'
+import { textToVideoWithGen45 } from './texttovideo'
 
 export type RunwayVideoInput = {
   promptText: string
@@ -17,7 +14,56 @@ function clampDuration(seconds: number): number {
   return Math.max(5, Math.min(10, Math.round(seconds || 5)))
 }
 
-export async function TextOrImageToVideoWithGen45(
+function readFirstOutputUrl(details: string | undefined): string {
+  if (!details) return ''
+  return details
+    .split('\n')
+    .map((line) => line.trim())
+    .find((line) => line.startsWith('http://') || line.startsWith('https://')) || ''
+}
+
+export async function generateVideoWithRunway(input: RunwayVideoInput): Promise<string> {
+  const promptText = (input.promptText || '').trim()
+  if (!promptText) {
+    throw new Error('Prompt is required for video generation.')
+  }
+
+  const duration = Math.max(2, Math.min(10, Math.round(input.durationSeconds || 5)))
+  const ratio: '1280:720' | '720:1280' = '1280:720'
+
+  if (input.promptMediaUrl) {
+    const response = await imageToVideoWithGen45(
+      promptText,
+      [{ uri: input.promptMediaUrl }],
+      ratio,
+      duration,
+    )
+    if (!response.ok) {
+      throw new Error(response.message || 'Runway image-to-video generation failed.')
+    }
+    const outputUrl = readFirstOutputUrl(response.details)
+    if (!outputUrl) {
+      throw new Error('Runway image-to-video completed without output URL.')
+    }
+    return outputUrl
+  }
+
+  const response = await textToVideoWithGen45({
+    promptText,
+    ratio,
+    duration: duration as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10,
+  })
+  if (!response.ok) {
+    throw new Error(response.message || 'Runway text-to-video generation failed.')
+  }
+  const outputUrl = readFirstOutputUrl(response.details)
+  if (!outputUrl) {
+    throw new Error('Runway text-to-video completed without output URL.')
+  }
+  return outputUrl
+}
+
+export async function imageToVideoWithGen45(
   prompt: string,
   referenceImages: Array<{ uri: string; tag?: string }>,
   ratio: TextToVideoCreateParams['ratio'],
@@ -60,7 +106,7 @@ export async function TextOrImageToVideoWithGen45(
     }
 
     const client = createRunwayClient();
-    const task = await client.textToVideo.create(createParams).waitForTaskOutput();
+    const task = await client.imageToVideo.create(createParams).waitForTaskOutput();
     const output = Array.isArray(task?.output) ? task.output : [];
 
     return {
@@ -157,7 +203,7 @@ export async function imageToVideoWithGen4Turbo(
     }
 
     const client = createRunwayClient();
-    const task = await client.textToVideo.create(createParams).waitForTaskOutput();
+    const task = await client.imageToVideo.create(createParams).waitForTaskOutput();
     const output = Array.isArray(task?.output) ? task.output : [];
 
     return {
@@ -182,3 +228,155 @@ export async function imageToVideoWithGen4Turbo(
 }
 
 
+export async function imageToVideoWithVeo3(
+  prompt: string,
+  referenceImages: Array<{ uri: string }>,
+  ratio: "1280:720" | "720:1280" | "1080:1920" | "1920:1080",
+): Promise<GenerateResponse> {
+  try {
+    // Validate prompt
+    if (typeof prompt !== 'string' || prompt.length < 1 || prompt.length > 1000) {
+      throw new Error('Prompt must be a non-empty string up to 1000 characters.');
+    }
+    // Validate referenceImages
+    if (!Array.isArray(referenceImages) || referenceImages.length < 1) {
+      throw new Error('referenceImages must be a non-empty array.');
+    }
+    if (!referenceImages[0]?.uri || typeof referenceImages[0].uri !== 'string') {
+      throw new Error('First reference image must have a valid uri property.');
+    }
+
+    // veo3 spec: duration must be exactly 8 seconds
+    const duration = 8;
+
+    // Build createParams for veo3 model
+    const createParams: any = {
+      model: 'veo3',
+      promptText: prompt,
+      promptImage: [
+        {
+          uri: referenceImages[0].uri,
+          position: 'first'
+        }
+      ],
+      ratio,
+      duration
+    };
+
+    const client = createRunwayClient();
+    const task = await client.imageToVideo.create(createParams).waitForTaskOutput();
+    const output = Array.isArray(task?.output) ? task.output : [];
+
+    return {
+      ok: true,
+      provider: 'runway',
+      status: 200,
+      message: 'Runway video (veo3) generation succeeded.',
+      details: output.length > 0 ? output.join('\n') : '',
+      model: 'veo3',
+      taskId: (task as any)?.id,
+      taskStatus: (task as any)?.status,
+    };
+
+  } catch (error) {
+    return {
+      ok: false,
+      provider: 'runway',
+      status: 500,
+      message: error instanceof Error ? error.message : 'Unknown error.',
+      model: 'veo3',
+    };
+  }
+}
+
+export async function imageToVideoWithVeo3_1Fast(
+  prompt: string,
+  referenceImages: Array<{ uri: string; tag?: string }>,
+  ratio: "1280:720" | "720:1280" | "1080:1920" | "1920:1080",
+  duration: 4 | 6 | 8 = 8,
+  audio: boolean = true
+): Promise<GenerateResponse> {
+  try {
+    // Prompt validation
+    if (typeof prompt !== 'string' || prompt.length < 1 || prompt.length > 1000) {
+      throw new Error('Prompt must be a non-empty string up to 1000 characters.');
+    }
+
+    // Reference images validation: at least 1, at most 2
+    if (
+      !Array.isArray(referenceImages) ||
+      referenceImages.length < 1 ||
+      referenceImages.length > 2
+    ) {
+      throw new Error('referenceImages must be an array with 1 or 2 items.');
+    }
+    if (
+      !referenceImages[0]?.uri ||
+      typeof referenceImages[0].uri !== 'string' ||
+      referenceImages[0].uri.length < 13
+    ) {
+      throw new Error('First reference image must have a valid uri property.');
+    }
+    // If a second image is present, validate its uri too
+    if (
+      referenceImages[1] &&
+      (
+        typeof referenceImages[1].uri !== 'string' ||
+        referenceImages[1].uri.length < 13
+      )
+    ) {
+      throw new Error('Second reference image must have a valid uri property.');
+    }
+
+    // Validate duration
+    if (![4, 6, 8].includes(duration)) {
+      throw new Error('Duration must be one of: 4, 6, 8 seconds.');
+    }
+
+    // Build promptImage array, with "first" and optional "last" positions
+    const promptImagesArray = [
+      {
+        uri: referenceImages[0].uri,
+        position: 'first',
+      }
+    ];
+    if (referenceImages.length > 1) {
+      promptImagesArray.push({
+        uri: referenceImages[1].uri,
+        position: 'last',
+      });
+    }
+
+    const createParams: any = {
+      model: 'veo3.1_fast',
+      promptText: prompt,
+      promptImage: promptImagesArray,
+      ratio,
+      duration,
+      audio,
+    };
+
+    const client = createRunwayClient();
+    const task = await client.imageToVideo.create(createParams).waitForTaskOutput();
+    const output = Array.isArray(task?.output) ? task.output : [];
+
+    return {
+      ok: true,
+      provider: 'runway',
+      status: 200,
+      message: 'Runway video (veo3.1_fast) generation succeeded.',
+      details: output.length > 0 ? output.join('\n') : '',
+      model: 'veo3.1_fast',
+      taskId: (task as any)?.id,
+      taskStatus: (task as any)?.status,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      provider: 'runway',
+      status: 500,
+      message: error instanceof Error ? error.message : 'Unknown error.',
+      model: 'veo3.1_fast',
+    };
+  }
+}
