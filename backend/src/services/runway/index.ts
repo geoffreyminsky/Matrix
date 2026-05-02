@@ -10,7 +10,7 @@ export {
   summarizeRunwayTaskOutput,
   waitForRunwayTaskOutput,
 } from './task'
-export { generateVideoWithRunway, type RunwayVideoInput } from './imgetovideo'
+export { imageToVideo, type RunwayVideoInput } from './imgetovideo'
 export { textToVideoWithGen45, type TextToVideoGen45Input } from './texttovideo'
 export { videoToVideoWithGen4Aleph, type VideoToVideoGen4AlephInput } from './videotovideo'
 export {

@@ -26,7 +26,7 @@ function resolveOutputUrl(response: GenerateResponse): string {
   return fromDetails || ''
 }
 
-export async function generateVideoWithRunway(input: RunwayVideoInput): Promise<string> {
+export async function imageToVideo(input: RunwayVideoInput): Promise<string> {
   const promptText = (input.promptText || '').trim()
   if (!promptText) {
     throw new Error('Prompt is required for video generation.')
