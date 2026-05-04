@@ -1,6 +1,7 @@
 import { env } from '../config/env'
 import { getJobById, listQueuedJobs, saveJob } from '../db/studio.repository'
-import { detectRemoteMediaKind, videoToVideoWithGen4Aleph } from './runway'
+import type { GenerateResponse } from '../types/generation'
+import { detectRemoteMediaKind, imageToVideo, videoToVideoWithGen4Aleph } from './runway'
 import type { GenerationJob, RemixConfig, VideoOutputConfig } from '../types/studio'
 
 let workerStarted = false
@@ -29,6 +30,21 @@ function buildRemixPrompt(input: RemixConfig): string {
       ? 'Prioritize accurate lip-sync wherever faces and dialogue are present.'
       : 'Natural performances; strict lip-sync is not required.',
   ].join('\n')
+}
+
+function resolveGenerationOutputUrl(response: GenerateResponse): string {
+  const direct = (response.outputUrl || '').trim()
+  if (direct) return direct
+  const fromDetails = (response.details || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .find(
+      (line) =>
+        line.startsWith('http://') ||
+        line.startsWith('https://') ||
+        line.startsWith('runway://'),
+    )
+  return fromDetails || ''
 }
 
 function buildVideoOutputPrompt(input: VideoOutputConfig): string {
@@ -61,15 +77,36 @@ async function processJob(job: GenerationJob): Promise<void> {
         ? buildRemixPrompt(input as RemixConfig)
         : buildVideoOutputPrompt(input as VideoOutputConfig)
 
-    const response = await videoToVideoWithGen4Aleph({
-      videoUri: primaryUrl,
-      promptText,
-    })
+    const durationSeconds =
+      processing.kind === 'video_output'
+        ? Math.max(2, Math.min(10, Math.round((input as VideoOutputConfig).durationSeconds || 8)))
+        : 8
+
+    let outputUrl: string
+    if (detectRemoteMediaKind(primaryUrl) === 'video') {
+      const response = await videoToVideoWithGen4Aleph({
+        videoUri: primaryUrl,
+        promptText,
+      })
+      if (!response.ok) {
+        throw new Error(response.message || 'Runway video-to-video generation failed.')
+      }
+      outputUrl = resolveGenerationOutputUrl(response)
+      if (!outputUrl) {
+        throw new Error('Runway video-to-video completed without output URL.')
+      }
+    } else {
+      outputUrl = await imageToVideo({
+        promptText,
+        durationSeconds,
+        promptMediaUrl: primaryUrl,
+      })
+    }
 
     const done: GenerationJob = {
       ...processing,
       status: 'completed',
-      outputUrl: outputUrl.outputUrl,
+      outputUrl,
       updatedAt: nowIso(),
     }
     await saveJob(done)
