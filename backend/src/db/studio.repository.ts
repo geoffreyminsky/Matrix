@@ -5,6 +5,34 @@ import { getPoolOrNull } from './pool'
 const projectMemory = new Map<string, StoryProject>()
 const jobMemory = new Map<string, GenerationJob>()
 
+function normalizeStoryProject(project: StoryProject): StoryProject {
+  return {
+    ...project,
+    scenes: project.scenes.map((scene, index) => {
+      const img =
+        typeof scene.imagePrompt === 'string' && scene.imagePrompt.trim().length > 0
+          ? scene.imagePrompt.trim()
+          : ''
+      const fallback = [
+        scene.summary,
+        scene.location && scene.location !== 'unknown' ? `Setting: ${scene.location}` : '',
+        scene.timeOfDay ? `Time: ${scene.timeOfDay}` : '',
+        scene.cameraDirection ? `Shot: ${scene.cameraDirection}` : '',
+      ]
+        .filter(Boolean)
+        .join('. ')
+      return {
+        ...scene,
+        imagePrompt:
+          img ||
+          (fallback
+            ? `${fallback}. Cinematic film still, detailed lighting, no text overlays.`
+            : `Scene ${index + 1} cinematic keyframe, atmospheric, highly detailed.`),
+      }
+    }),
+  }
+}
+
 function hasDb(pool: Pool | null): pool is Pool {
   return !!pool
 }
@@ -35,9 +63,10 @@ export async function ensureStudioSchema(): Promise<void> {
 }
 
 export async function saveProject(project: StoryProject): Promise<void> {
+  const normalized = normalizeStoryProject(project)
   const db = getPoolOrNull()
   if (!hasDb(db)) {
-    projectMemory.set(project.id, project)
+    projectMemory.set(normalized.id, normalized)
     return
   }
 
@@ -46,25 +75,27 @@ export async function saveProject(project: StoryProject): Promise<void> {
       `INSERT INTO projects (id, payload, updated_at)
        VALUES ($1, $2::jsonb, NOW())
        ON CONFLICT (id) DO UPDATE SET payload = $2::jsonb, updated_at = NOW()`,
-      [project.id, JSON.stringify(project)],
+      [normalized.id, JSON.stringify(normalized)],
     )
   } catch {
-    projectMemory.set(project.id, project)
+    projectMemory.set(normalized.id, normalized)
   }
 }
 
 export async function getProjectById(projectId: string): Promise<StoryProject | null> {
   const db = getPoolOrNull()
   if (!hasDb(db)) {
-    return projectMemory.get(projectId) || null
+    const p = projectMemory.get(projectId)
+    return p ? normalizeStoryProject(p) : null
   }
 
   try {
     const result = await db.query<{ payload: StoryProject }>('SELECT payload FROM projects WHERE id = $1', [projectId])
     if (!result.rows[0]) return null
-    return result.rows[0].payload
+    return normalizeStoryProject(result.rows[0].payload)
   } catch {
-    return projectMemory.get(projectId) || null
+    const p = projectMemory.get(projectId)
+    return p ? normalizeStoryProject(p) : null
   }
 }
 

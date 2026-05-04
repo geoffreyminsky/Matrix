@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FolderOpen, Play, Save, Upload } from 'lucide-react'
+import { Play, Save, Upload } from 'lucide-react'
 import { ShellCard } from '../../ShellCard'
 import type { CreateFilmStudioController } from '../../../../../hooks/useCreateFilm'
 
@@ -25,7 +25,7 @@ export function VideoOutputPanel({ studio }: Props) {
         Video Output
       </h3>
       <p className="mt-2 text-sm text-slate-400">
-        Preview clips, add segments, and organize final folders before exporting.
+        Upload references (images/videos). Your OpenAI scene image prompts are appended to the description when you generate.
       </p>
       <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 p-6">
         <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed border-slate-700 text-sm text-slate-400">
@@ -69,24 +69,18 @@ export function VideoOutputPanel({ studio }: Props) {
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300"
-          >
-            <FolderOpen size={12} />
-            From Saved
-          </button>
-          <button
-            type="button"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300"
-          >
-            <FolderOpen size={12} />
-            Folders
-          </button>
-          <button
-            type="button"
             onClick={() => {
+              const sceneBlock = studio.state.scenes
+                .slice(0, 5)
+                .map((s) => `${s.title}: ${s.imagePrompt}`)
+                .join('\n')
+              const mergedPrompt =
+                sceneBlock.length > 0
+                  ? `${prompt.trim()}\n\nStory scene visuals (OpenAI):\n${sceneBlock}`
+                  : prompt.trim()
               void studio.createVideoOutput(
                 {
-                  prompt,
+                  prompt: mergedPrompt,
                   durationSeconds,
                   style,
                   voiceProfile,
@@ -99,7 +93,7 @@ export function VideoOutputPanel({ studio }: Props) {
             className="inline-flex items-center gap-1 rounded-lg border border-blue-500 px-3 py-2 text-xs text-blue-300"
           >
             <Save size={12} />
-            Save
+            Generate Video
           </button>
         </div>
       </div>

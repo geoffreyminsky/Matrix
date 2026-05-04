@@ -174,7 +174,10 @@ export function useCreateFilm() {
     if (savedProject) setProjectFromApi(savedProject)
 
     const project = await runAction(() => splitScenes(projectId), 'Characters and scenes extracted.')
-    if (project) setProjectFromApi(project)
+    if (project) {
+      setProjectFromApi(project)
+      updateState({ activeTab: 'character' })
+    }
   }
 
   function updateCharacter(characterId: string, patch: Partial<FrontendCharacter>) {

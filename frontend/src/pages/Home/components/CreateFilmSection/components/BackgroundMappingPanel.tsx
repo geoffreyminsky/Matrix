@@ -7,20 +7,30 @@ type Props = {
   studio: CreateFilmStudioController
 }
 
+const ROW_ID = 'background_panel'
+
 export function BackgroundMappingPanel({ studio }: Props) {
   const [description, setDescription] = useState('')
   const [includeCharacter, setIncludeCharacter] = useState(false)
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [assets, setAssets] = useState<string[]>([])
 
-  const payload = [
-    {
-      id: `background_${Date.now()}`,
-      includeCharacter,
-      description,
-      assets,
-    },
-  ]
+  function buildPrompt(uploadedAssets: string[]): string {
+    const sceneHint = studio.state.scenes
+      .slice(0, 3)
+      .map((s) => `${s.title}: ${s.imagePrompt}`)
+      .join('\n')
+    const baseDesc = description.trim() || 'Generate a cinematic background sequence.'
+    let prompt =
+      sceneHint.length > 0 ? `${baseDesc}\n\nStory scene visuals (OpenAI):\n${sceneHint}` : baseDesc
+    prompt += includeCharacter
+      ? '\n\nInclude recognizable characters from the story naturally in this environment.'
+      : '\n\nFocus on environment and atmosphere; keep characters minimal unless references show otherwise.'
+    if (uploadedAssets.length) {
+      prompt += '\n\nHonor the texture, palette, and geometry of the uploaded reference media.'
+    }
+    return prompt
+  }
 
   return (
     <ShellCard>
@@ -29,7 +39,7 @@ export function BackgroundMappingPanel({ studio }: Props) {
         Background Mapping
       </h3>
       <p className="mt-2 text-sm text-slate-400">
-        Upload background images or videos and describe how scenes should be generated.
+        Upload background images or videos (up to 20). Scene image prompts from your story are merged into the generation description when available.
       </p>
       <div className="mt-4 rounded-lg border border-dashed border-slate-700 bg-slate-950/70 p-6 text-center text-sm text-slate-400">
         <Upload size={18} className="mx-auto mb-2 text-slate-500" />
@@ -58,18 +68,19 @@ export function BackgroundMappingPanel({ studio }: Props) {
           type="button"
           onClick={() => {
             void (async () => {
-              const uploadedAssets = selectedFiles.length
-                ? await studio.uploadAssets('backgrounds', selectedFiles, 1)
-                : assets
+              const uploadedAssets = selectedFiles.length ? await studio.uploadAssets('backgrounds', selectedFiles, 1) : assets
               setAssets(uploadedAssets)
-              void studio.saveBackgroundMapping([
+              const prompt = buildPrompt(uploadedAssets)
+              await studio.saveBackgroundMapping([
                 {
-                  ...payload[0],
+                  id: ROW_ID,
+                  includeCharacter,
+                  description,
                   assets: uploadedAssets,
                 },
               ])
-              void studio.createVideoOutputFromAssets({
-                prompt: description || 'Generate a cinematic background sequence.',
+              await studio.createVideoOutputFromAssets({
+                prompt,
                 assets: uploadedAssets,
                 lipSync: false,
               })
@@ -84,13 +95,13 @@ export function BackgroundMappingPanel({ studio }: Props) {
           type="button"
           onClick={() => {
             void (async () => {
-              const uploadedAssets = selectedFiles.length
-                ? await studio.uploadAssets('backgrounds', selectedFiles, 1)
-                : assets
+              const uploadedAssets = selectedFiles.length ? await studio.uploadAssets('backgrounds', selectedFiles, 1) : assets
               setAssets(uploadedAssets)
-              void studio.saveBackgroundMapping([
+              await studio.saveBackgroundMapping([
                 {
-                  ...payload[0],
+                  id: ROW_ID,
+                  includeCharacter,
+                  description,
                   assets: uploadedAssets,
                 },
               ])

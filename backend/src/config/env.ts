@@ -10,7 +10,7 @@ function readNumber(value: string | undefined, fallback: number): number {
 
 export const env = {
   port: readNumber(process.env.PORT, 8787),
-  openAiModel: process.env.OPENAI_MODEL || 'gpt-5.4',
+  openAiModel: process.env.OPENAI_MODEL || 'gpt-4o-mini',
   openAiApiKey: (process.env.OPENAI_API_KEY || '').trim(),
   runwayModel: (process.env.RUNWAY_MODEL || 'gen4_image').trim(),
   runwayVideoModel: (process.env.RUNWAY_VIDEO_MODEL || 'gen4.5').trim(),

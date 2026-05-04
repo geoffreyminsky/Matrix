@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Mic, Save, SmilePlus, Upload, WandSparkles } from 'lucide-react'
+import { Save, SmilePlus, Upload, WandSparkles } from 'lucide-react'
 import { ShellCard } from '../../ShellCard'
 import type { CreateFilmStudioController } from '../../../../../hooks/useCreateFilm'
 
@@ -82,13 +82,6 @@ export function ExpressionMappingPanel({ studio }: Props) {
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300"
-        >
-          <Mic size={12} />
-          Voice Profile
-        </button>
-        <button
-          type="button"
           onClick={() => {
             if (!characterId || !title || isSubmitting) return
             void (async () => {
@@ -122,6 +115,22 @@ export function ExpressionMappingPanel({ studio }: Props) {
               setIsSubmitting(true)
               try {
                 const uploadedAssets = await resolveAssets()
+                const dialogueLine =
+                  dialogue.trim() === ''
+                    ? ''
+                    : dialogue.trim().toLowerCase().startsWith('dialogue:')
+                      ? dialogue.trim()
+                      : `Dialogue: ${dialogue.trim()}`
+                const sceneMood = studio.state.scenes[0]?.imagePrompt
+                const prompt = [
+                  `Expression "${title}" for the selected character.`,
+                  'Match uploaded expression references closely.',
+                  dialogueLine,
+                  sceneMood && `Overall scene mood / lighting reference: ${sceneMood}`,
+                  'Use double-quoted expression titles in narration cues when helpful.',
+                ]
+                  .filter(Boolean)
+                  .join('\n')
                 await studio.saveExpressionMapping([
                   {
                     ...expressionPayload[0],
@@ -129,7 +138,7 @@ export function ExpressionMappingPanel({ studio }: Props) {
                   },
                 ])
                 await studio.createVideoOutputFromAssets({
-                  prompt: `${title}. ${dialogue || 'Apply this expression in a cinematic shot.'}`,
+                  prompt,
                   assets: uploadedAssets,
                   lipSync: Boolean(dialogue.trim()),
                 })

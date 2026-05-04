@@ -8,6 +8,8 @@ export type ScenePlan = {
   id: string
   title: string
   summary: string
+  /** Rich visual prompt for a single keyframe / scene image (OpenAI-generated). */
+  imagePrompt: string
   location: string
   timeOfDay: string
   characters: string[]

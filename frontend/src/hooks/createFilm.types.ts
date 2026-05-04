@@ -6,6 +6,7 @@ export type FrontendScene = {
   id: string
   title: string
   summary: string
+  imagePrompt: string
   location: string
   timeOfDay: string
   characters: string[]

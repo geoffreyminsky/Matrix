@@ -15,17 +15,20 @@ export function CreateFilmSection() {
   const studio = useCreateFilm()
   const { state, setActiveTab } = studio
 
-  const canOpenCharacter = state.story.trim().length >= 50 && state.characters.length > 0
-  const canOpenBackground = canOpenCharacter
-  const canOpenExpression = canOpenCharacter
-  const canOpenRemix = state.backgrounds.length > 0 || state.expressions.length > 0
-  const canOpenOutput = canOpenRemix
+  const storyReady = state.story.trim().length >= 50
+  const hasStoryPlan = state.characters.length > 0 && state.scenes.length > 0
+
+  const canOpenCharacter = storyReady && hasStoryPlan
+  const canOpenBackground = storyReady && hasStoryPlan
+  const canOpenExpression = storyReady && hasStoryPlan
+  const canOpenRemix = storyReady
+  const canOpenOutput = storyReady
 
   return (
     <section id="create-film-section" className="mx-auto max-w-6xl space-y-10 px-4 md:px-8">
       <SectionHeading
         title="Create Your Film"
-        subtitle="Upload your story, backgrounds, and characters to generate cohesive video content"
+        subtitle="Upload your story — OpenAI splits it into scenes with image prompts — then map characters, backgrounds, and expressions to generate Runway videos."
       />
       <div className="flex justify-end">
         <button
