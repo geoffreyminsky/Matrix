@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { WandSparkles } from 'lucide-react'
 import { ShellCard } from '../../ShellCard'
 import type { CreateFilmStudioController } from '../../../../../hooks/useCreateFilm'
-import type { FrontendCharacter } from '../../../../../hooks/createFilm.types' = ['english', 'hindi', 'arabic', 'french', 'portuguese', 'korean'] as const
+import type { FrontendCharacter } from '../../../../../hooks/createFilm.types'
+
+const languageOptions = ['english', 'hindi', 'arabic', 'french', 'portuguese', 'korean'] as const
 
 type Props = {
   studio: CreateFilmStudioController
@@ -47,6 +49,7 @@ export function CharacterMappingPanel({ studio }: Props) {
     )
   }
 
+  const eachHasAsset = studio.state.characters.every(
     (c) => c.assets.length > 0 || (selectedFilesByCharacter[c.id]?.length ?? 0) > 0,
   )
 

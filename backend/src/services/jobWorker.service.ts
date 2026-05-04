@@ -1,6 +1,6 @@
 import { env } from '../config/env'
 import { getJobById, listQueuedJobs, saveJob } from '../db/studio.repository'
-import { detectRemoteMediaKind, generateVideoWithRunway } from './runway'
+import { detectRemoteMediaKind, videoToVideoWithGen4Aleph } from './runway'
 import type { GenerationJob, RemixConfig, VideoOutputConfig } from '../types/studio'
 
 let workerStarted = false
@@ -61,16 +61,15 @@ async function processJob(job: GenerationJob): Promise<void> {
         ? buildRemixPrompt(input as RemixConfig)
         : buildVideoOutputPrompt(input as VideoOutputConfig)
 
-    const outputUrl = await generateVideoWithRunway({
+    const response = await videoToVideoWithGen4Aleph({
+      videoUri: primaryUrl,
       promptText,
-      durationSeconds: 'durationSeconds' in input ? input.durationSeconds : 8,
-      promptMediaUrl: primaryUrl,
     })
 
     const done: GenerationJob = {
       ...processing,
       status: 'completed',
-      outputUrl,
+      outputUrl: outputUrl.outputUrl,
       updatedAt: nowIso(),
     }
     await saveJob(done)
