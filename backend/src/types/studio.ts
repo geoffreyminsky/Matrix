@@ -14,6 +14,8 @@ export type ScenePlan = {
   timeOfDay: string
   characters: string[]
   cameraDirection: string
+  /** Runway-generated keyframe image URL for this scene, when produced. */
+  imageUrl?: string
 }
 
 export type CharacterProfile = {

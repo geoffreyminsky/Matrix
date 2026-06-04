@@ -1,6 +1,6 @@
 export type SupportedLanguage = 'english' | 'hindi' | 'arabic' | 'french' | 'portuguese' | 'korean'
 
-export type CreateFilmTabId = 'story' | 'character' | 'background' | 'expression' | 'remix' | 'output'
+export type CreateFilmTabId = 'story' | 'scene' | 'character' | 'background' | 'expression' | 'remix' | 'output'
 
 export type FrontendScene = {
   id: string
@@ -11,6 +11,7 @@ export type FrontendScene = {
   timeOfDay: string
   characters: string[]
   cameraDirection: string
+  imageUrl?: string
 }
 
 export type FrontendCharacter = {

@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express'
 import { unlink } from 'fs/promises'
 import { getJobById, getProjectById, saveJob, saveProject } from '../db/studio.repository'
+import { generateSceneKeyframe } from '../services/sceneImage.service'
 import { splitStoryIntoScenes } from '../services/storyPlanner.service'
 import { uploadToCloudinary } from '../services/upload.service'
 import type { GenerationJob, StoryProject } from '../types/studio'
@@ -128,6 +129,34 @@ export async function mapCharactersHandler(req: Request, res: Response) {
   const updated: StoryProject = { ...project, characters: nextCharacters, updatedAt: nowIso() }
   await saveProject(updated)
   return res.json({ ok: true, project: updated })
+}
+
+export async function generateSceneImageHandler(req: Request, res: Response) {
+  const projectId = readParam(req.params.projectId)
+  const sceneId = readParam(req.params.sceneId)
+  const project = await loadProjectOr404(projectId, res)
+  if (!project) return
+
+  const scene = project.scenes.find((entry) => entry.id === sceneId)
+  if (!scene) {
+    return res.status(404).json({ ok: false, message: 'Scene not found.' })
+  }
+
+  try {
+    const imageUrl = await generateSceneKeyframe(scene, project.characters)
+    const updated: StoryProject = {
+      ...project,
+      scenes: project.scenes.map((entry) => (entry.id === sceneId ? { ...entry, imageUrl } : entry)),
+      updatedAt: nowIso(),
+    }
+    await saveProject(updated)
+    return res.json({ ok: true, project: updated, sceneId, imageUrl })
+  } catch (error) {
+    return res.status(500).json({
+      ok: false,
+      message: error instanceof Error ? error.message : 'Failed to generate scene image.',
+    })
+  }
 }
 
 export async function mapBackgroundsHandler(req: Request, res: Response) {

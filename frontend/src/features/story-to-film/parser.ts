@@ -49,9 +49,8 @@ function coerceScenes(input: unknown, characters: CharacterProfile[]): ScenePlan
     const scene = typeof item === 'object' && item !== null ? item : {}
     const title = String((scene as Record<string, unknown>).title || `Scene ${index + 1}`)
     const fallbackId = `scene-${index + 1}`
-    const rawCharacterIds = Array.isArray((scene as Record<string, unknown>).characters)
-      ? (scene as Record<string, unknown>).characters
-      : []
+    const rawCharacters = (scene as Record<string, unknown>).characters
+    const rawCharacterIds: unknown[] = Array.isArray(rawCharacters) ? rawCharacters : []
     const charactersForScene = rawCharacterIds
       .map((entry) => String(entry))
       .filter((id) => allowedCharacterIds.has(id))

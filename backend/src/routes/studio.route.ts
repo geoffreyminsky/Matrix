@@ -4,6 +4,7 @@ import {
   createProjectHandler,
   createRemixJobHandler,
   createVideoOutputJobHandler,
+  generateSceneImageHandler,
   getJobHandler,
   getProjectHandler,
   mapBackgroundsHandler,
@@ -20,6 +21,7 @@ studioRouter.post('/projects', createProjectHandler)
 studioRouter.get('/projects/:projectId', getProjectHandler)
 studioRouter.post('/projects/:projectId/story', saveStoryHandler)
 studioRouter.post('/projects/:projectId/story/split-scenes', splitScenesHandler)
+studioRouter.post('/projects/:projectId/scenes/:sceneId/image', generateSceneImageHandler)
 studioRouter.post('/projects/:projectId/characters/map', mapCharactersHandler)
 studioRouter.post('/projects/:projectId/backgrounds/map', mapBackgroundsHandler)
 studioRouter.post('/projects/:projectId/expressions/map', mapExpressionsHandler)

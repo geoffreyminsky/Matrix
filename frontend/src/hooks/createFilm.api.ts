@@ -73,6 +73,17 @@ export async function splitScenes(projectId: string): Promise<FrontendProject> {
   return data.project
 }
 
+export async function generateSceneImage(projectId: string, sceneId: string): Promise<FrontendProject> {
+  const data = await request<{ project: FrontendProject }>(
+    `/api/v1/projects/${projectId}/scenes/${sceneId}/image`,
+    {
+      method: 'POST',
+      body: JSON.stringify({}),
+    },
+  )
+  return data.project
+}
+
 export async function mapCharacters(projectId: string, characters: FrontendCharacter[]): Promise<FrontendProject> {
   const data = await request<{ project: FrontendProject }>(`/api/v1/projects/${projectId}/characters/map`, {
     method: 'POST',

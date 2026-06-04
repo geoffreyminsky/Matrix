@@ -2,6 +2,7 @@ import type { CreateFilmTabId } from '../../../../../hooks/createFilm.types'
 
 const TABS: Array<{ id: CreateFilmTabId; label: string }> = [
   { id: 'story', label: 'Story Text' },
+  { id: 'scene', label: 'Scene Keyframes' },
   { id: 'character', label: 'Character Mapping' },
   { id: 'background', label: 'Background Mapping' },
   { id: 'expression', label: 'Expressions Mapping' },

@@ -6,6 +6,7 @@ import {
   ExpressionMappingPanel,
   CreateFilmFooterBar,
   RemixVideosPanel,
+  ScenesPanel,
   StoryUploadPanel,
   VideoOutputPanel,
 } from './components'
@@ -18,6 +19,7 @@ export function CreateFilmSection() {
   const storyReady = state.story.trim().length >= 50
   const hasStoryPlan = state.characters.length > 0 && state.scenes.length > 0
 
+  const canOpenScene = storyReady && hasStoryPlan
   const canOpenCharacter = storyReady && hasStoryPlan
   const canOpenBackground = storyReady && hasStoryPlan
   const canOpenExpression = storyReady && hasStoryPlan
@@ -45,6 +47,7 @@ export function CreateFilmSection() {
         onChange={setActiveTab}
         tabEnabled={{
           story: true,
+          scene: canOpenScene,
           character: canOpenCharacter,
           background: canOpenBackground,
           expression: canOpenExpression,
@@ -54,6 +57,7 @@ export function CreateFilmSection() {
       />
       <div className="space-y-6">
         {state.activeTab === 'story' && <StoryUploadPanel studio={studio} />}
+        {state.activeTab === 'scene' && <ScenesPanel studio={studio} />}
         {state.activeTab === 'character' && <CharacterMappingPanel studio={studio} />}
         {state.activeTab === 'background' && <BackgroundMappingPanel studio={studio} />}
         {state.activeTab === 'expression' && <ExpressionMappingPanel studio={studio} />}

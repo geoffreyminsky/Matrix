@@ -4,6 +4,7 @@ import {
   createProject,
   createRemixJob,
   createVideoOutputJob,
+  generateSceneImage,
   getJob,
   mapBackgrounds,
   mapCharacters,
@@ -180,6 +181,15 @@ export function useCreateFilm() {
     }
   }
 
+  async function generateSceneKeyframe(sceneId: string) {
+    const projectId = await ensureProjectId()
+    const project = await runAction(
+      () => generateSceneImage(projectId, sceneId),
+      'Scene keyframe generated.',
+    )
+    if (project) setProjectFromApi(project)
+  }
+
   function updateCharacter(characterId: string, patch: Partial<FrontendCharacter>) {
     const characters = state.characters.map((character) =>
       character.id === characterId ? { ...character, ...patch } : character,
@@ -340,6 +350,7 @@ export function useCreateFilm() {
     updateStory,
     saveStoryDraft,
     extractCharactersAndScenes,
+    generateSceneKeyframe,
     updateCharacter,
     saveCharacterMapping,
     saveBackgroundMapping,
