@@ -1,8 +1,8 @@
 export type SupportedLanguage = 'english' | 'hindi' | 'arabic' | 'french' | 'portuguese' | 'korean'
 
 export type AssetKind = 'image' | 'video'
-export type JobKind = 'remix' | 'video_output'
-export type JobStatus = 'queued' | 'processing' | 'completed' | 'failed'
+
+export type SceneVideoStatus = 'pending' | 'generating' | 'ready' | 'failed'
 
 export type ScenePlan = {
   id: string
@@ -16,6 +16,22 @@ export type ScenePlan = {
   cameraDirection: string
   /** Runway-generated keyframe image URL for this scene, when produced. */
   imageUrl?: string
+  /** Runway-generated video clip URL (~10s each). */
+  videoUrl?: string
+  durationSeconds?: number
+  videoStatus?: SceneVideoStatus
+  videoError?: string
+}
+
+export type FilmAssemblyState = {
+  status: 'idle' | 'generating_scenes' | 'assembling' | 'completed' | 'failed'
+  completedScenes: number
+  totalScenes: number
+  finalFilmUrl?: string
+  totalDurationSeconds?: number
+  error?: string
+  startedAt?: string
+  updatedAt?: string
 }
 
 export type CharacterProfile = {
@@ -75,18 +91,7 @@ export type StoryProject = {
   expressions: ExpressionMapping[]
   remix: RemixConfig | null
   videoOutput: VideoOutputConfig | null
-  createdAt: string
-  updatedAt: string
-}
-
-export type GenerationJob = {
-  id: string
-  projectId: string
-  kind: JobKind
-  status: JobStatus
-  input: RemixConfig | VideoOutputConfig
-  outputUrl?: string
-  error?: string
+  filmAssembly: FilmAssemblyState | null
   createdAt: string
   updatedAt: string
 }

@@ -1,10 +1,14 @@
 import type { Request, Response } from 'express'
 import { unlink } from 'fs/promises'
-import { getJobById, getProjectById, saveJob, saveProject } from '../db/studio.repository'
+import { env } from '../config/env'
+import { getProjectById, saveProject } from '../db/studio.repository'
 import { generateSceneKeyframe } from '../services/sceneImage.service'
-import { splitStoryIntoScenes } from '../services/storyPlanner.service'
+import { isPipelineRunning, startFilmPipeline } from '../services/filmPipeline.service'
+import { generateSceneVideoClip } from '../services/sceneVideo.service'
+import { estimateFilmRuntimeMinutes, splitStoryIntoScenes } from '../services/storyPlanner.service'
 import { uploadToCloudinary } from '../services/upload.service'
-import type { GenerationJob, StoryProject } from '../types/studio'
+import { generateOutputVideo, generateRemixVideo } from '../services/videoGeneration.service'
+import type { StoryProject } from '../types/studio'
 import { createId } from '../utils/id'
 import {
   readBackgroundMappings,
@@ -47,6 +51,7 @@ export async function createProjectHandler(req: Request, res: Response) {
     expressions: [],
     remix: null,
     videoOutput: null,
+    filmAssembly: null,
     createdAt: now,
     updatedAt: now,
   }
@@ -96,10 +101,12 @@ export async function splitScenesHandler(req: Request, res: Response) {
       title: plan.title || project.title,
       characters: plan.characters,
       scenes: plan.scenes,
+      filmAssembly: null,
       updatedAt: nowIso(),
     }
     await saveProject(updated)
-    return res.json({ ok: true, project: updated })
+    const estimatedMinutes = estimateFilmRuntimeMinutes(updated.scenes.length)
+    return res.json({ ok: true, project: updated, estimatedMinutes })
   } catch (error) {
     return res.status(500).json({
       ok: false,
@@ -185,20 +192,80 @@ export async function mapExpressionsHandler(req: Request, res: Response) {
   return res.json({ ok: true, project: updated })
 }
 
-function createQueuedJob(projectId: string, kind: 'remix' | 'video_output', input: GenerationJob['input']): GenerationJob {
-  const now = nowIso()
-  return {
-    id: createId('job'),
-    projectId,
-    kind,
-    status: 'queued',
-    input,
-    createdAt: now,
-    updatedAt: now,
+export async function generateSceneVideoHandler(req: Request, res: Response) {
+  const projectId = readParam(req.params.projectId)
+  const sceneId = readParam(req.params.sceneId)
+  const project = await loadProjectOr404(projectId, res)
+  if (!project) return
+
+  const scene = project.scenes.find((entry) => entry.id === sceneId)
+  if (!scene) {
+    return res.status(404).json({ ok: false, message: 'Scene not found.' })
+  }
+
+  try {
+    const result = await generateSceneVideoClip(scene, project.characters)
+    const updated: StoryProject = {
+      ...project,
+      scenes: project.scenes.map((entry) =>
+        entry.id === sceneId
+          ? {
+              ...entry,
+              imageUrl: result.imageUrl,
+              videoUrl: result.videoUrl,
+              durationSeconds: result.durationSeconds,
+              videoStatus: 'ready',
+              videoError: undefined,
+            }
+          : entry,
+      ),
+      updatedAt: nowIso(),
+    }
+    await saveProject(updated)
+    return res.json({ ok: true, project: updated, sceneId, videoUrl: result.videoUrl })
+  } catch (error) {
+    return res.status(500).json({
+      ok: false,
+      message: error instanceof Error ? error.message : 'Failed to generate scene video.',
+    })
   }
 }
 
-export async function createRemixJobHandler(req: Request, res: Response) {
+export async function startFilmBuildHandler(req: Request, res: Response) {
+  const projectId = readParam(req.params.projectId)
+  const project = await loadProjectOr404(projectId, res)
+  if (!project) return
+
+  if (project.scenes.length < env.minFilmScenes) {
+    return res.status(400).json({
+      ok: false,
+      message: `Need at least ${env.minFilmScenes} scenes for a 10+ minute film. Re-extract scenes from a longer story.`,
+    })
+  }
+
+  if (isPipelineRunning(projectId)) {
+    return res.status(409).json({ ok: false, message: 'Film build is already in progress.' })
+  }
+
+  if (
+    project.filmAssembly?.status === 'generating_scenes' ||
+    project.filmAssembly?.status === 'assembling'
+  ) {
+    return res.status(409).json({ ok: false, message: 'Film build is already in progress.' })
+  }
+
+  startFilmPipeline(projectId)
+
+  const estimatedMinutes = estimateFilmRuntimeMinutes(project.scenes.length)
+  return res.status(202).json({
+    ok: true,
+    message: `Building ~${estimatedMinutes} minute film from ${project.scenes.length} scenes.`,
+    estimatedMinutes,
+    sceneCount: project.scenes.length,
+  })
+}
+
+export async function createRemixHandler(req: Request, res: Response) {
   const projectId = readParam(req.params.projectId)
   const project = await loadProjectOr404(projectId, res)
   if (!project) return
@@ -213,12 +280,18 @@ export async function createRemixJobHandler(req: Request, res: Response) {
   const updatedProject: StoryProject = { ...project, remix: config, updatedAt: nowIso() }
   await saveProject(updatedProject)
 
-  const job = createQueuedJob(project.id, 'remix', config)
-  await saveJob(job)
-  return res.status(202).json({ ok: true, jobId: job.id, project: updatedProject })
+  try {
+    const outputUrl = await generateRemixVideo(config)
+    return res.json({ ok: true, outputUrl, project: updatedProject })
+  } catch (error) {
+    return res.status(500).json({
+      ok: false,
+      message: error instanceof Error ? error.message : 'Failed to generate remix video.',
+    })
+  }
 }
 
-export async function createVideoOutputJobHandler(req: Request, res: Response) {
+export async function createVideoOutputHandler(req: Request, res: Response) {
   const projectId = readParam(req.params.projectId)
   const project = await loadProjectOr404(projectId, res)
   if (!project) return
@@ -233,18 +306,15 @@ export async function createVideoOutputJobHandler(req: Request, res: Response) {
   const updatedProject: StoryProject = { ...project, videoOutput: config, updatedAt: nowIso() }
   await saveProject(updatedProject)
 
-  const job = createQueuedJob(project.id, 'video_output', config)
-  await saveJob(job)
-  return res.status(202).json({ ok: true, jobId: job.id, project: updatedProject })
-}
-
-export async function getJobHandler(req: Request, res: Response) {
-  const jobId = readParam(req.params.jobId)
-  const job = await getJobById(jobId)
-  if (!job) {
-    return res.status(404).json({ ok: false, message: 'Job not found.' })
+  try {
+    const outputUrl = await generateOutputVideo(config)
+    return res.json({ ok: true, outputUrl, project: updatedProject })
+  } catch (error) {
+    return res.status(500).json({
+      ok: false,
+      message: error instanceof Error ? error.message : 'Failed to generate output video.',
+    })
   }
-  return res.json({ ok: true, job })
 }
 
 export async function createPresignHandler(req: Request, res: Response) {

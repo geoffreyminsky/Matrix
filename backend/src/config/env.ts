@@ -19,6 +19,12 @@ export const env = {
   cloudinaryCloudName: (process.env.CLOUDINARY_CLOUD_NAME || '').trim(),
   cloudinaryUploadPreset: (process.env.CLOUDINARY_UPLOAD_PRESET || '').trim(),
   cloudinaryFolder: (process.env.CLOUDINARY_FOLDER || 'matrix').trim(),
-  defaultJobDelayMs: readNumber(process.env.JOB_WORKER_DELAY_MS, 800),
   maxRequestsPerMinute: readNumber(process.env.MAX_REQUESTS_PER_MINUTE, 120),
+  /** Seconds per Runway scene clip (API max is 10). */
+  sceneClipDurationSeconds: readNumber(process.env.SCENE_CLIP_DURATION_SECONDS, 10),
+  /** Minimum scenes for a 10+ minute film (60 × 10s = 10 min). */
+  minFilmScenes: readNumber(process.env.MIN_FILM_SCENES, 60),
+  maxFilmScenes: readNumber(process.env.MAX_FILM_SCENES, 100),
+  scenesPerPlannerChunk: readNumber(process.env.SCENES_PER_PLANNER_CHUNK, 15),
+  ffmpegPath: (process.env.FFMPEG_PATH || 'ffmpeg').trim(),
 }
