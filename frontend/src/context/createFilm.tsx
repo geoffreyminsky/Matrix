@@ -7,6 +7,7 @@ import type {
   FrontendExpressionMapping,
   FrontendProject,
   FrontendScene,
+  FilmAssemblyState,
 } from '../hooks/createFilm.types'
 
 type CreateFilmState = {
@@ -17,8 +18,7 @@ type CreateFilmState = {
   scenes: FrontendScene[]
   backgrounds: FrontendBackgroundMapping[]
   expressions: FrontendExpressionMapping[]
-  remixJobId: string | null
-  videoOutputJobId: string | null
+  filmAssembly: FilmAssemblyState | null
   activeTab: CreateFilmTabId
   status: CreateFilmApiStatus
   uploadProgressByFile: Record<string, number>
@@ -38,8 +38,7 @@ const INITIAL_STATE: CreateFilmState = {
   scenes: [],
   backgrounds: [],
   expressions: [],
-  remixJobId: null,
-  videoOutputJobId: null,
+  filmAssembly: null,
   activeTab: 'story',
   status: { kind: 'idle', message: 'Ready' },
   uploadProgressByFile: {},
@@ -56,6 +55,7 @@ function mapProjectToState(project: FrontendProject): Partial<CreateFilmState> {
     scenes: project.scenes,
     backgrounds: project.backgrounds,
     expressions: project.expressions,
+    filmAssembly: project.filmAssembly ?? null,
   }
 }
 

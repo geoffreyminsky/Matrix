@@ -30,7 +30,7 @@ export function CreateFilmSection() {
     <section id="create-film-section" className="mx-auto max-w-6xl space-y-10 px-4 md:px-8">
       <SectionHeading
         title="Create Your Film"
-        subtitle="Upload your story — OpenAI splits it into scenes with image prompts — then map characters, backgrounds, and expressions to generate Runway videos."
+        subtitle="Upload your story — OpenAI splits it into 60+ scenes (~10+ min) — map characters, then build the full film."
       />
       <div className="flex justify-end">
         <button

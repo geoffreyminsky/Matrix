@@ -2,15 +2,17 @@ import { useEffect, useRef } from 'react'
 import { useGlobalContextToCreateFilm } from '../context/createFilm'
 import {
   createProject,
-  createRemixJob,
-  createVideoOutputJob,
+  generateRemix,
+  generateVideoOutput,
   generateSceneImage,
-  getJob,
+  generateSceneVideo,
+  getProject,
   mapBackgrounds,
   mapCharacters,
   mapExpressions,
   saveStory,
   splitScenes,
+  startFilmBuild,
   uploadMediaAsset,
 } from './createFilm.api'
 import type {
@@ -103,6 +105,27 @@ export function useCreateFilm() {
     }
   }
 
+  async function runGeneration(
+    work: () => Promise<string>,
+    successMessage: string,
+  ): Promise<string | null> {
+    updateState({ status: { kind: 'working', message: 'Generating video...', outputUrl: undefined } })
+    try {
+      const outputUrl = await work()
+      updateState({ status: { kind: 'success', message: successMessage, outputUrl } })
+      return outputUrl
+    } catch (error) {
+      updateState({
+        status: {
+          kind: 'error',
+          message: error instanceof Error ? error.message : 'Unexpected request error.',
+          outputUrl: undefined,
+        },
+      })
+      return null
+    }
+  }
+
   function setActiveTab(activeTab: CreateFilmTabId) {
     updateState({ activeTab })
   }
@@ -125,11 +148,10 @@ export function useCreateFilm() {
       scenes: [],
       backgrounds: [],
       expressions: [],
-      remixJobId: null,
-      videoOutputJobId: null,
+      filmAssembly: null,
       activeTab: 'story',
       uploadProgressByFile: {},
-      status: { kind: 'working', message: 'Creating a new film project...' },
+      status: { kind: 'idle', message: 'Ready' },
     })
   }
 
@@ -174,12 +196,123 @@ export function useCreateFilm() {
     const savedProject = await runAction(() => saveStory(projectId, state.title, state.story), 'Story saved.')
     if (savedProject) setProjectFromApi(savedProject)
 
-    const project = await runAction(() => splitScenes(projectId), 'Characters and scenes extracted.')
-    if (project) {
-      setProjectFromApi(project)
-      updateState({ activeTab: 'character' })
+    const result = await runAction(async () => splitScenes(projectId), 'Characters and scenes extracted.')
+    if (result) {
+      setProjectFromApi(result.project)
+      const runtimeHint =
+        result.estimatedMinutes != null
+          ? ` ~${result.estimatedMinutes} min film (${result.project.scenes.length} scenes).`
+          : ''
+      updateState({
+        activeTab: 'character',
+        status: {
+          kind: 'success',
+          message: `Characters and scenes extracted.${runtimeHint}`,
+          outputUrl: undefined,
+        },
+      })
     }
   }
+
+  async function generateSceneVideoClip(sceneId: string) {
+    const projectId = await ensureProjectId()
+    const project = await runAction(
+      () => generateSceneVideo(projectId, sceneId),
+      'Scene video clip generated.',
+    )
+    if (project) setProjectFromApi(project)
+  }
+
+  async function buildFullFilm() {
+    const projectId = await ensureProjectId()
+    if (state.scenes.length < 60) {
+      updateState({
+        status: {
+          kind: 'error',
+          message: `Need at least 60 scenes for a 10+ minute film. Currently ${state.scenes.length}. Use a longer story and re-extract.`,
+          outputUrl: undefined,
+        },
+      })
+      return
+    }
+
+    updateState({ status: { kind: 'working', message: 'Starting full film build...', outputUrl: undefined } })
+    try {
+      const started = await startFilmBuild(projectId)
+      updateState({
+        filmAssembly: {
+          status: 'generating_scenes',
+          completedScenes: 0,
+          totalScenes: started.sceneCount,
+        },
+        status: {
+          kind: 'working',
+          message: `Building ~${started.estimatedMinutes} min film (${started.sceneCount} scenes). This runs in the background…`,
+          outputUrl: undefined,
+        },
+      })
+    } catch (error) {
+      updateState({
+        status: {
+          kind: 'error',
+          message: error instanceof Error ? error.message : 'Failed to start film build.',
+          outputUrl: undefined,
+        },
+      })
+    }
+  }
+
+  useEffect(() => {
+    const assembly = state.filmAssembly
+    if (!state.projectId || !assembly) return
+    if (assembly.status !== 'generating_scenes' && assembly.status !== 'assembling') return
+
+    const timer = window.setInterval(() => {
+      getProject(state.projectId!)
+        .then((project) => {
+          setProjectFromApi(project)
+          const next = project.filmAssembly
+          if (!next) return
+
+          if (next.status === 'completed' && next.finalFilmUrl) {
+            const minutes = next.totalDurationSeconds
+              ? Math.round((next.totalDurationSeconds / 60) * 10) / 10
+              : undefined
+            updateState({
+              status: {
+                kind: 'success',
+                message: minutes
+                  ? `Full film ready (~${minutes} min, ${next.totalScenes} scenes).`
+                  : 'Full film ready.',
+                outputUrl: next.finalFilmUrl,
+              },
+            })
+          } else if (next.status === 'failed') {
+            updateState({
+              status: {
+                kind: 'error',
+                message: next.error || 'Film build failed.',
+                outputUrl: undefined,
+              },
+            })
+          } else {
+            const phase = next.status === 'assembling' ? 'Assembling final film' : 'Generating scene clips'
+            updateState({
+              status: {
+                kind: 'working',
+                message: `${phase}: ${next.completedScenes}/${next.totalScenes} scenes…`,
+                outputUrl: undefined,
+              },
+            })
+          }
+        })
+        .catch(() => {
+          // Keep polling; transient network errors are expected during long builds.
+        })
+    }, 5000)
+
+    return () => window.clearInterval(timer)
+  }, [state.projectId, state.filmAssembly?.status, setProjectFromApi, updateState])
 
   async function generateSceneKeyframe(sceneId: string) {
     const projectId = await ensureProjectId()
@@ -251,25 +384,19 @@ export function useCreateFilm() {
   async function createRemix(remixForm: RemixForm, files: File[]) {
     const assets = await uploadAssets('remix', files, 2)
     const projectId = await ensureProjectId()
-    const jobId = await runAction(
-      () => createRemixJob(projectId, { ...remixForm, assets }),
-      'Remix job started. Polling status...',
+    await runGeneration(
+      () => generateRemix(projectId, { ...remixForm, assets }),
+      'Remix video generated.',
     )
-    if (jobId) {
-      updateState({ remixJobId: jobId })
-    }
   }
 
   async function createVideoOutput(outputForm: VideoOutputForm, files: File[]) {
     const assets = await uploadAssets('video-output', files, 1)
     const projectId = await ensureProjectId()
-    const jobId = await runAction(
-      () => createVideoOutputJob(projectId, { ...outputForm, assets }),
-      'Video output job started. Polling status...',
+    await runGeneration(
+      () => generateVideoOutput(projectId, { ...outputForm, assets }),
+      'Video output generated.',
     )
-    if (jobId) {
-      updateState({ videoOutputJobId: jobId })
-    }
   }
 
   async function createVideoOutputFromAssets(input: QuickVideoOutputForm) {
@@ -297,49 +424,11 @@ export function useCreateFilm() {
       assets: input.assets,
     }
 
-    const jobId = await runAction(
-      () => createVideoOutputJob(projectId, payload),
-      'Video generation job started. Polling status...',
+    await runGeneration(
+      () => generateVideoOutput(projectId, payload),
+      'Video generated.',
     )
-    if (jobId) {
-      updateState({ videoOutputJobId: jobId })
-    }
   }
-
-  useEffect(() => {
-    const activeJob = state.videoOutputJobId || state.remixJobId
-    if (!activeJob) return
-
-    const timer = window.setInterval(() => {
-      getJob(activeJob)
-        .then((job) => {
-          if (job.status === 'completed') {
-            updateState({
-              status: {
-                kind: 'success',
-                message: 'Job completed.',
-                outputUrl: job.outputUrl || undefined,
-              },
-            })
-          } else if (job.status === 'failed') {
-            updateState({
-              status: { kind: 'error', message: job.error || 'Job failed.', outputUrl: undefined },
-            })
-          } else {
-            updateState({
-              status: { kind: 'working', message: `Job status: ${job.status}`, outputUrl: undefined },
-            })
-          }
-        })
-        .catch(() => {
-          updateState({
-            status: { kind: 'error', message: 'Unable to poll job status.', outputUrl: undefined },
-          })
-        })
-    }, 3000)
-
-    return () => window.clearInterval(timer)
-  }, [state.remixJobId, state.videoOutputJobId, updateState])
 
   return {
     state,
@@ -351,6 +440,8 @@ export function useCreateFilm() {
     saveStoryDraft,
     extractCharactersAndScenes,
     generateSceneKeyframe,
+    generateSceneVideoClip,
+    buildFullFilm,
     updateCharacter,
     saveCharacterMapping,
     saveBackgroundMapping,

@@ -65,12 +65,44 @@ export async function saveStory(projectId: string, title: string, story: string)
   return data.project
 }
 
-export async function splitScenes(projectId: string): Promise<FrontendProject> {
-  const data = await request<{ project: FrontendProject }>(`/api/v1/projects/${projectId}/story/split-scenes`, {
-    method: 'POST',
-    body: JSON.stringify({}),
+export async function getProject(projectId: string): Promise<FrontendProject> {
+  const data = await request<{ project: FrontendProject }>(`/api/v1/projects/${projectId}`, {
+    method: 'GET',
   })
   return data.project
+}
+
+export async function splitScenes(projectId: string): Promise<{ project: FrontendProject; estimatedMinutes?: number }> {
+  const data = await request<{ project: FrontendProject; estimatedMinutes?: number }>(
+    `/api/v1/projects/${projectId}/story/split-scenes`,
+    {
+      method: 'POST',
+      body: JSON.stringify({}),
+    },
+  )
+  return { project: data.project, estimatedMinutes: data.estimatedMinutes }
+}
+
+export async function generateSceneVideo(projectId: string, sceneId: string): Promise<FrontendProject> {
+  const data = await request<{ project: FrontendProject }>(
+    `/api/v1/projects/${projectId}/scenes/${sceneId}/video`,
+    {
+      method: 'POST',
+      body: JSON.stringify({}),
+    },
+  )
+  return data.project
+}
+
+export async function startFilmBuild(projectId: string): Promise<{ estimatedMinutes: number; sceneCount: number }> {
+  const data = await request<{ estimatedMinutes: number; sceneCount: number; message?: string }>(
+    `/api/v1/projects/${projectId}/build-film`,
+    {
+      method: 'POST',
+      body: JSON.stringify({}),
+    },
+  )
+  return { estimatedMinutes: data.estimatedMinutes, sceneCount: data.sceneCount }
 }
 
 export async function generateSceneImage(projectId: string, sceneId: string): Promise<FrontendProject> {
@@ -108,27 +140,20 @@ export async function mapExpressions(projectId: string, expressions: FrontendExp
   return data.project
 }
 
-export async function createRemixJob(projectId: string, payload: RemixPayload): Promise<string> {
-  const data = await request<{ jobId: string }>(`/api/v1/projects/${projectId}/remix/jobs`, {
+export async function generateRemix(projectId: string, payload: RemixPayload): Promise<string> {
+  const data = await request<{ outputUrl: string }>(`/api/v1/projects/${projectId}/remix`, {
     method: 'POST',
     body: JSON.stringify(payload),
   })
-  return data.jobId
+  return data.outputUrl
 }
 
-export async function createVideoOutputJob(projectId: string, payload: OutputPayload): Promise<string> {
-  const data = await request<{ jobId: string }>(`/api/v1/projects/${projectId}/video-output/jobs`, {
+export async function generateVideoOutput(projectId: string, payload: OutputPayload): Promise<string> {
+  const data = await request<{ outputUrl: string }>(`/api/v1/projects/${projectId}/video-output`, {
     method: 'POST',
     body: JSON.stringify(payload),
   })
-  return data.jobId
-}
-
-export async function getJob(jobId: string): Promise<{ status: string; outputUrl?: string; error?: string }> {
-  const data = await request<{ job: { status: string; outputUrl?: string; error?: string } }>(`/api/v1/jobs/${jobId}`, {
-    method: 'GET',
-  })
-  return data.job
+  return data.outputUrl
 }
 
 export async function uploadMediaAsset(projectId: string, flow: string, file: File, onProgress: (pct: number) => void): Promise<string> {
